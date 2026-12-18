@@ -6,6 +6,14 @@
 
 ReelForge turns a story or script (for example one you wrote with ChatGPT) into a short video. It draws cartoon scenes, reads the story with a natural voice, adds word-by-word captions, music and sound effects, and saves an MP4 at up to 4K.
 
+![ReelForge: paste a script on the left; the storyboard on the right shows every scene with its timecode](docs/images/reelforge-create.png)
+
+<details><summary>Library: every video you made, in any language and size</summary>
+
+![ReelForge library with English, Hindi and Urdu videos](docs/images/reelforge-library.png)
+
+</details>
+
 - **No account, no subscription, no key needed.** A built-in director plans the scenes offline.
 - **Optional AI director.** Add a DeepSeek, OpenAI or OpenRouter key, or use a free local model through Ollama, for smarter scenes, or to turn a one-line topic into a full short.
 - **Many languages.** Free voices for English (US/UK), Hindi, Spanish, French, Italian and Portuguese, plus an experimental Urdu voice. For any other language (Urdu, Arabic, Bengali, Punjabi, Tamil, German, Japanese…) upload your own recording, and the captions are timed to it automatically.

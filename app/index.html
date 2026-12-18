@@ -565,13 +565,15 @@ function scenesOf(text) {   // a light copy of the director's cleanup + sentence
 }
 let SB = [];
 function renderStrip() {
-  const st = $('#strip'); if (st.dataset.mode === 'video') return;
+  const st = $('#strip'), playing = st.dataset.mode === 'video';   // while a finished video shows, keep its real length and frame list
   const sc = scenesOf($('#story').value), sp = +$('#speed').value || 1, lim = +$('#length').value || 0;
   let t = 0; SB = sc.map(x => { const d = x.split(/\s+/).length / (2.5 * sp) + .45, f = { x, s: t, cut: !!lim && t + d > lim * 1.05 && t > 0 }; if (!f.cut) t += d; return f; });
   const kept = SB.filter(f => !f.cut).length, upload = state.voiceSrc === 'upload' && !SB.length;
-  $('#total').textContent = upload ? '--:--' : tc(t); $('#makeTc').textContent = upload ? 'REC' : tc(t);
-  $('#metaScenes').textContent = `${kept} scene${kept === 1 ? '' : 's'}`;
+  $('#makeTc').textContent = upload ? 'REC' : tc(t);
+  if (!playing) $('#total').textContent = upload ? '--:--' : tc(t);
+  $('#metaScenes').textContent = playing && !kept ? '' : `${kept} scene${kept === 1 ? '' : 's'}`;
   $('#metaFmt').textContent = `${segVal($('#aspect')) || ''} · ${(segVal($('#resolution')) || '').toUpperCase().replace('P', 'p')} · ${segVal($('#fps')) || ''} fps`;
+  if (playing) return;
   st.innerHTML = SB.length ? SB.slice(0, 80).map((f, i) => `<div class="frame${f.cut ? ' cut' : ''}" style="animation-delay:${Math.min(i, 12) * 20}ms"><span class="tc">${String(i + 1).padStart(2, '0')}<s>${f.cut ? 'cut' : tc(f.s)}</s></span><p>${esc(f.x)}</p></div>`).join('')
     + (SB.length > 80 ? `<div class="empty-strip">+ ${SB.length - 80} more scenes</div>` : '')
     : `<div class="empty-strip"><big>${upload ? 'Your recording sets the pace' : 'Your scenes appear here'}</big>${upload ? 'Leave the script empty and ReelForge writes the captions from what you say.' : 'Paste a script and each sentence becomes a frame, with its timecode.'}</div>`;
@@ -585,7 +587,8 @@ function showMonitor(mode, vid, aspect) {
     pv.dataset.vid = vid; pv.className = 'preview' + (aspect === '16:9' ? ' wide' : aspect === '1:1' ? ' square' : '');
     pv.innerHTML = `<video src="/media/${vid}.mp4" controls playsinline autoplay></video>`;
   }
-  if (mode !== 'video') { pv.innerHTML = ''; pv.dataset.vid = ''; renderStrip(); }
+  if (mode !== 'video') { pv.innerHTML = ''; pv.dataset.vid = ''; }
+  renderStrip();
 }
 function onLangNoteOnly() { /* keep the Hindi-script hint in sync while typing */ if (document.activeElement === $('#story')) onLang(); }
 $('#story').oninput = updateHints; $('#keepWords').onchange = updateHints;
