@@ -1,0 +1,33 @@
+name: Bug report
+description: Something doesn't work
+labels: [bug]
+body:
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options: [Windows 11, Windows 10, macOS (Apple Silicon), macOS (Intel), Linux, Other]
+    validations: { required: true }
+  - type: dropdown
+    id: step
+    attributes:
+      label: Where did it fail?
+      options: [Installing, Starting the app, Plan, Voice, Captions, Frames, Music / final video, The web page, Other]
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations: { required: true }
+  - type: textarea
+    id: log
+    attributes:
+      label: Error text
+      description: Paste the installer output, or the text from **Details** under the progress bar.
+      render: text
+  - type: input
+    id: settings
+    attributes:
+      label: Video settings
+      placeholder: e.g. Stick-figure explainer, Hindi, free voice, 1080p 9:16 30 fps

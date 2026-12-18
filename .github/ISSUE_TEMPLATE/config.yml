@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Install help
+    url: https://github.com/Horrow1/reelforge/blob/main/docs/INSTALL.md
+    about: Step-by-step install guide and troubleshooting for Windows, macOS and Linux

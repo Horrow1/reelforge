@@ -1,0 +1,743 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ReelForge — story to video</title>
+<style>
+@font-face{font-family:"Lora";src:url(/fonts/Lora-Variable.ttf) format("truetype");font-weight:400 700;font-display:swap}
+@font-face{font-family:"Inter Tight";src:url(/fonts/inter-tight-latin-700-normal.woff2) format("woff2");font-weight:600 700;font-display:swap}
+@font-face{font-family:"Inter Tight";src:url(/fonts/inter-tight-latin-800-normal.woff2) format("woff2");font-weight:800 900;font-display:swap}
+@font-face{font-family:"Inter";src:url(/fonts/inter-500-normal.woff2) format("woff2");font-weight:400 500;font-display:swap}
+@font-face{font-family:"Inter";src:url(/fonts/inter-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"Inter";src:url(/fonts/inter-700-normal.woff2) format("woff2");font-weight:700 900;font-display:swap}
+@font-face{font-family:"JetBrains Mono";src:url(/fonts/jetbrains-mono-latin-500-normal.woff2) format("woff2");font-weight:400 700;font-display:swap}
+:root{
+  /* daylight editing suite */
+  --fog:#E8EAF1; --paper:#FFFFFF; --well:#F4F5F9; --ink:#131936; --ink2:#454C6B; --mute:#7C829C;
+  --line:#DCDFE9; --line2:#C9CDDB; --cobalt:#2F3BFF; --cobalt-d:#1F29D6; --tape:#FFCE3A;
+  --ok:#0E9F6E; --warn:#B7791F; --bad:#D93A4A;
+  --r:16px; --side:248px;
+  --serif:"Lora",Georgia,serif; --sans:"Inter","Noto Sans","Noto Sans Devanagari","Noto Nastaliq Urdu",system-ui,sans-serif;
+  --ui:"Inter Tight","Inter",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  --shadow:0 1px 0 rgba(19,25,54,.04),0 10px 30px -18px rgba(19,25,54,.25);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;min-height:100%;background:var(--fog);color:var(--ink);font:14.5px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2.5px solid var(--cobalt);outline-offset:2px;border-radius:8px}
+a{color:var(--cobalt)}
+.app{display:flex;min-height:100vh}
+
+/* ---------- sidebar: ink rail ---------- */
+.side{width:var(--side);flex:none;background:var(--ink);color:#C9CDE4;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;padding:22px 14px}
+.logo{display:flex;align-items:center;gap:11px;padding:2px 10px 26px;color:#fff;font:800 20px/1 var(--ui);letter-spacing:-.4px}
+.logo .mark{width:34px;height:34px;border-radius:10px;background:var(--tape);display:grid;place-items:center;flex:none}
+.logo .mark svg{fill:var(--ink)}
+.logo b{font-weight:800;color:var(--tape)}
+.nav{display:flex;flex-direction:column;gap:3px}
+.nav button{display:flex;align-items:center;gap:12px;background:none;border:0;padding:11px 12px;border-radius:11px;color:#AEB3CF;cursor:pointer;text-align:start;font:600 14px var(--ui);transition:background .15s,color .15s}
+.nav button svg{width:19px;height:19px;flex:none;opacity:.85}
+.nav button:hover{background:rgba(255,255,255,.06);color:#fff}
+.nav button.on{background:rgba(255,255,255,.1);color:#fff}
+.nav button.on svg{color:var(--tape);opacity:1}
+.nav .count{margin-inline-start:auto;background:var(--tape);color:var(--ink);border-radius:20px;font:700 11px var(--mono);padding:1px 7px}
+.side .foot{margin-top:auto;padding:14px 10px 2px;border-top:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;gap:8px;font-size:12px;color:#8C92B3}
+.side .foot select{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:9px;padding:7px 9px;color:#fff}
+.side .foot select option{color:var(--ink)}
+
+/* ---------- main ---------- */
+main{flex:1;min-width:0;padding:34px 40px 80px}
+.page{display:none;max-width:1280px}
+.page.on{display:block;animation:rise .35s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+h1{font:500 38px/1.1 var(--serif);letter-spacing:-.6px;margin:0 0 8px}
+h1 em{font-style:normal;background:linear-gradient(transparent 62%,var(--tape) 62%,var(--tape) 92%,transparent 92%);padding:0 4px}
+.sub{color:var(--ink2);margin:0 0 28px;max-width:640px;font-size:15px}
+h2{font:700 15px var(--ui);margin:0 0 14px;display:flex;align-items:center;gap:10px;letter-spacing:-.1px}
+h2 .n{font:600 11px var(--mono);color:var(--mute);border:1px solid var(--line2);border-radius:6px;padding:1px 6px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:22px 24px;margin-bottom:16px;box-shadow:var(--shadow)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:24px;align-items:start}
+@media (max-width:1150px){.grid2{grid-template-columns:1fr}}
+@media (max-width:780px){.side{width:66px;padding:16px 9px}.side .label,.logo span,.side .foot,.nav .count{display:none}.logo{padding:2px 6px 20px}.nav button{justify-content:center}main{padding:22px 16px 60px}h1{font-size:30px}}
+textarea{width:100%;min-height:230px;resize:vertical;background:var(--well);border:1px solid var(--line);border-radius:12px;padding:16px 18px;line-height:1.65;font-size:15px;outline:none;transition:border-color .15s,background .15s}
+textarea:focus{background:#fff;border-color:var(--cobalt)}
+input[type=text],input[type=password],input[type=number],select{background:var(--well);border:1px solid var(--line);border-radius:10px;padding:10px 12px;outline:none;min-width:0}
+input:focus,select:focus{border-color:var(--cobalt);background:#fff}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row.sp{justify-content:space-between}
+.field{display:flex;flex-direction:column;gap:7px;margin-bottom:16px}
+.field>label,.lbl{font:600 12px var(--ui);color:var(--ink2);letter-spacing:.2px}
+.hint{font-size:12.5px;color:var(--mute)}
+.btn{border:1px solid var(--line2);background:var(--paper);padding:8px 14px;border-radius:10px;cursor:pointer;font:600 13.5px var(--ui);display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:var(--ink);transition:border-color .15s,transform .1s}
+.btn:hover{border-color:var(--ink2)}
+.btn:active{transform:translateY(1px)}
+.btn.sm{padding:6px 11px;font-size:12.5px}
+.btn.ghost{background:none;border-color:transparent}
+.btn.danger{color:var(--bad)}
+.btn.primary{background:var(--ink);border:0;color:#fff;padding:15px 22px 15px 24px;font-size:16px;border-radius:14px;gap:14px;box-shadow:0 14px 30px -14px rgba(19,25,54,.6)}
+.btn.primary:hover{background:#0B1028}
+.btn.primary:disabled{opacity:.5;cursor:not-allowed}
+.btn.primary .tc{font:600 13px var(--mono);background:var(--tape);color:var(--ink);padding:3px 8px;border-radius:6px}
+
+/* templates: little 9:16 cards */
+.tpls{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:12px}
+.tpl{border:1.5px solid var(--line);border-radius:13px;background:var(--paper);cursor:pointer;overflow:hidden;text-align:start;padding:0;transition:border-color .15s,transform .15s,box-shadow .15s}
+.tpl:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+.tpl.on{border-color:var(--cobalt);box-shadow:0 0 0 3px rgba(47,59,255,.15)}
+.tpl .sw{height:64px;position:relative;display:flex;align-items:flex-end;padding:8px 10px}
+.tpl .sw i{position:absolute;inset-inline-end:10px;top:10px;width:14px;height:14px;border-radius:50%;box-shadow:0 0 0 2px rgba(255,255,255,.85)}
+.tpl .sw b{font:800 11px var(--ui);letter-spacing:.4px;text-transform:uppercase;padding:2px 6px;border-radius:5px;background:rgba(255,255,255,.85);color:var(--ink)}
+.tpl .t{padding:9px 11px 11px}
+.tpl .t b{display:block;font:700 13px/1.25 var(--ui)}
+.tpl .t span{font-size:11.5px;color:var(--mute);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:3px}
+
+/* segmented + toggles */
+.field .seg{align-self:flex-start}
+.seg{display:inline-flex;flex-wrap:wrap;background:var(--well);border:1px solid var(--line);border-radius:11px;padding:3px;gap:2px}
+.seg button{border:0;background:none;padding:7px 13px;border-radius:8px;cursor:pointer;color:var(--ink2);font:600 13px var(--ui);transition:background .15s}
+.seg button:hover{color:var(--ink)}
+.seg button.on{background:var(--paper);color:var(--ink);box-shadow:0 1px 3px rgba(19,25,54,.14)}
+.seg button:disabled{opacity:.4;cursor:not-allowed}
+.tog{display:inline-flex;align-items:center;gap:9px;cursor:pointer;user-select:none;font:600 13.5px var(--ui)}
+.tog input{position:absolute;opacity:0;width:0;height:0}
+.tog i{width:38px;height:22px;border-radius:20px;background:var(--line2);position:relative;transition:.2s;flex:none}
+.tog i:after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.tog input:checked+i{background:var(--cobalt)}
+.tog input:checked+i:after{inset-inline-start:19px}
+.tog input:focus-visible+i{outline:2.5px solid var(--cobalt);outline-offset:2px}
+input[type=range]{accent-color:var(--cobalt)}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:4px 24px}
+.chip{display:inline-flex;align-items:center;gap:6px;font:600 11.5px var(--ui);padding:3px 9px;border-radius:20px;background:var(--well);border:1px solid var(--line);color:var(--ink2)}
+.chip.ok{color:var(--ok);background:#E7F7F0;border-color:#BFE8D6}
+.chip.warn{color:var(--warn);background:#FFF6E0;border-color:#F3DFA8}
+.note{font-size:13px;padding:10px 13px;border-radius:10px;background:#FFF8E1;border:1px solid #F3DFA8;color:#7A5A12;margin-top:12px}
+.drop{border:1.5px dashed var(--line2);border-radius:13px;padding:22px;text-align:center;color:var(--ink2);cursor:pointer;background:var(--well);transition:.15s}
+.drop:hover,.drop.over{border-color:var(--cobalt);background:#EEF0FF}
+.drop b{color:var(--ink)}
+
+/* ---------- monitor: storyboard filmstrip (signature) ---------- */
+.sticky{position:sticky;top:24px}
+.monitor{background:var(--ink);color:#E6E8F5;border-radius:20px;padding:18px 18px 16px;box-shadow:0 30px 60px -30px rgba(19,25,54,.7)}
+.monitor .head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:12px}
+.monitor .head b{font:700 13px var(--ui);letter-spacing:.3px;text-transform:uppercase;color:#AEB3CF}
+.monitor .total{font:600 22px var(--mono);color:var(--tape);letter-spacing:-.5px}
+.monitor .meta{font:500 11.5px var(--mono);color:#8C92B3;display:flex;gap:12px;margin-bottom:12px}
+.strip{position:relative;max-height:56vh;overflow:auto;padding:6px 26px;border-radius:12px;background:#0B1028;scrollbar-width:thin;scrollbar-color:#323a63 transparent}
+.strip:before,.strip:after{content:"";position:absolute;top:0;bottom:0;width:12px;background:radial-gradient(circle at 6px 9px,#2A3157 3.2px,transparent 3.6px) 0 0/12px 18px repeat-y}
+.strip:before{inset-inline-start:7px}.strip:after{inset-inline-end:7px}
+.frame{display:grid;grid-template-columns:40px 1fr;gap:10px;padding:10px 12px;margin:6px 0;border-radius:9px;background:#161C3B;border:1px solid #232A50;transition:background .3s,border-color .3s;animation:rise .3s ease both}
+.frame .tc{font:600 11px var(--mono);color:#8C92B3;padding-top:2px}
+.frame .tc s{display:block;text-decoration:none;color:#5B6290;font-size:10px}
+.frame p{margin:0;font-size:13px;line-height:1.45;color:#D9DCF0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.frame.cut{opacity:.38}
+.frame.lit{background:#22296A;border-color:#3B45B8}
+.frame.lit .tc{color:var(--tape)}
+.strip .empty-strip{padding:34px 8px;text-align:center;color:#8C92B3;font-size:13px}
+.strip .empty-strip big{display:block;font:500 22px/1.2 var(--serif);color:#E6E8F5;margin-bottom:6px}
+.preview{aspect-ratio:9/16;max-height:60vh;margin:0 auto;border-radius:12px;background:#000;overflow:hidden}
+.preview.wide{aspect-ratio:16/9}
+.preview.square{aspect-ratio:1/1}
+.preview video{width:100%;height:100%;object-fit:contain;background:#000;display:block}
+#jobBox{margin-top:14px}
+.bar{height:6px;background:#0B1028;border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--tape);transition:width .6s}
+.stages{display:flex;justify-content:space-between;font:600 10.5px var(--mono);color:#5B6290;margin-top:7px;text-transform:uppercase;letter-spacing:.4px}
+.stages span.on{color:var(--tape)}
+.stages span.done{color:#8EE0BC}
+.monitor .chip{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.12);color:#C9CDE4}
+.monitor .chip.ok{background:rgba(14,159,110,.18);border-color:rgba(14,159,110,.4);color:#8EE0BC}
+.monitor .chip.warn{background:rgba(255,206,58,.14);border-color:rgba(255,206,58,.35);color:var(--tape)}
+.monitor .btn{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.14);color:#fff}
+.monitor .btn:hover{border-color:rgba(255,255,255,.4)}
+.monitor .btn.danger{color:#FF8A96}
+.monitor .hint{color:#8C92B3}
+.monitor summary{color:#8C92B3}
+.log{font:11.5px/1.55 var(--mono);background:#0B1028;border-radius:10px;padding:10px;max-height:170px;overflow:auto;white-space:pre-wrap;color:#AEB3CF;margin-top:8px}
+.joblist{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+.jobmini{display:flex;align-items:center;gap:10px;font-size:12.5px;padding:8px 10px;border-radius:10px;background:#161C3B;cursor:pointer;color:#C9CDE4}
+.jobmini .ti{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ---------- library ---------- */
+.lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
+.vid{background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:var(--shadow);transition:transform .15s}
+.vid:hover{transform:translateY(-2px)}
+.vid .th{aspect-ratio:4/5;background:#0B1028 center/cover no-repeat;cursor:pointer;position:relative}
+.vid .th .dur{position:absolute;inset-inline-end:8px;bottom:8px;font:600 11px var(--mono);background:var(--tape);color:var(--ink);padding:2px 6px;border-radius:5px}
+.vid .th:after{content:"";position:absolute;inset:0;background:rgba(19,25,54,0) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M8 5v14l11-7z'/%3E%3C/svg%3E") center/44px no-repeat;opacity:0;transition:.2s}
+.vid .th:hover:after{opacity:1;background-color:rgba(19,25,54,.35)}
+.vid .meta{padding:11px 13px 6px}
+.vid .meta b{display:block;font:700 14px var(--ui);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vid .meta span{font:500 11px var(--mono);color:var(--mute)}
+.vid .acts{display:flex;gap:6px;padding:6px 13px 13px}
+.empty{color:var(--ink2);padding:56px 30px;text-align:center;border:1.5px dashed var(--line2);border-radius:18px;background:var(--paper)}
+.empty big{display:block;font:500 26px var(--serif);color:var(--ink);margin-bottom:6px}
+.modal{position:fixed;inset:0;background:rgba(11,16,40,.86);display:none;place-items:center;z-index:9;padding:20px;backdrop-filter:blur(6px)}
+.modal.on{display:grid}
+.modal video{max-width:92vw;max-height:86vh;border-radius:14px;background:#000}
+.modal .x{position:absolute;top:16px;inset-inline-end:20px;font-size:24px;background:none;border:0;color:#fff;cursor:pointer}
+
+/* voices */
+.voices{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+.voice{display:flex;align-items:center;gap:10px;background:var(--well);border:1px solid var(--line);border-radius:11px;padding:9px 11px}
+.voice .pl{width:32px;height:32px;border-radius:50%;border:0;background:var(--ink);color:#fff;cursor:pointer;flex:none;font-size:11px}
+.voice .pl.on{background:var(--cobalt)}
+.voice b{font:700 13.5px var(--ui)}
+.voice small{display:block;color:var(--mute);font:500 10.5px var(--mono)}
+.toast{position:fixed;bottom:24px;inset-inline-end:24px;background:var(--ink);color:#fff;padding:12px 16px;border-radius:12px;box-shadow:0 14px 40px -10px rgba(19,25,54,.6);transform:translateY(140px);transition:.3s;z-index:10;max-width:440px;font-size:13.5px}
+.toast.on{transform:none}
+.toast.bad{background:var(--bad)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:8px 8px;border-bottom:1px solid var(--line);text-align:start}
+th{color:var(--mute);font:600 11.5px var(--ui);text-transform:uppercase;letter-spacing:.4px}
+.help p,.help li{color:var(--ink2);max-width:760px}
+.help h3{margin:22px 0 6px;font:500 20px var(--serif)}
+code{background:var(--well);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font:12.5px var(--mono)}
+details summary{cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="logo"><div class="mark"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div><span>Reel<b>Forge</b></span></div>
+    <nav class="nav" id="nav">
+      <button data-p="create" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg><span class="label" data-i="nav.create">Create</span></button>
+      <button data-p="library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 9l5 3-5 3z"/></svg><span class="label" data-i="nav.library">Library</span><span class="count" id="libCount" hidden></span></button>
+      <button data-p="voices"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg><span class="label" data-i="nav.voices">Voices</span></button>
+      <button data-p="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg><span class="label" data-i="nav.settings">Settings</span></button>
+      <button data-p="help"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 015 .5c0 1.5-2.5 2-2.5 3.5M12 17h.01"/></svg><span class="label" data-i="nav.help">Help</span></button>
+    </nav>
+    <div class="foot">
+      <label data-i="ui.language">App language</label>
+      <select id="uiLang"><option value="en">English</option><option value="hi">हिन्दी</option><option value="ur">اردو</option></select>
+      <div><span data-i="ui.free">Free &amp; open source · runs on your computer</span></div>
+    </div>
+  </aside>
+
+  <main>
+    <!-- CREATE -->
+    <section class="page on" id="p-create">
+      <h1 data-i="create.title">Paste a story. Get a <em>reel</em>.</h1>
+      <p class="sub" data-i="create.sub">Use a script from ChatGPT, a book or your own notes. ReelForge draws every scene, reads it aloud, adds captions, music and sound effects, and makes the video on this computer, free.</p>
+      <div class="grid2">
+        <div>
+          <div class="card">
+            <h2><span class="n">1</span><span data-i="s1">Your story or script</span></h2>
+            <textarea id="story" data-ph="story.ph" placeholder="Paste your story here…"></textarea>
+            <div class="row sp" style="margin-top:10px">
+              <div class="row">
+                <button class="btn sm" id="pasteBtn" data-i="btn.paste">Paste</button>
+                <button class="btn sm" id="exampleBtn" data-i="btn.example">Try an example</button>
+                <button class="btn sm ghost" id="clearBtn" data-i="btn.clear">Clear</button>
+              </div>
+              <span class="hint" id="wc"></span>
+            </div>
+            <div class="row" style="margin-top:14px;gap:18px">
+              <input type="text" id="title" data-ph="title.ph" placeholder="Title (optional)" style="flex:1;min-width:200px">
+              <label class="tog" title=""><input type="checkbox" id="keepWords" checked><i></i><span data-i="keep">Keep my exact words</span></label>
+            </div>
+            <div class="hint" id="keepHint" style="margin-top:6px"></div>
+          </div>
+
+          <div class="card">
+            <h2><span class="n">2</span><span data-i="s2">Style</span></h2>
+            <div class="tpls" id="tpls"></div>
+          </div>
+
+          <div class="card">
+            <h2><span class="n">3</span><span data-i="s3">Language &amp; voice</span></h2>
+            <div class="opts">
+              <div class="field"><label data-i="lang">Video language</label><select id="lang"></select></div>
+              <div class="field"><label data-i="voiceSrc">Voice</label>
+                <div class="seg" id="voiceSrc"><button data-v="free" class="on" data-i="voice.free">Free voice</button><button data-v="upload" data-i="voice.upload">My recording</button></div>
+              </div>
+            </div>
+            <div id="freeVoice" class="opts">
+              <div class="field"><label data-i="speaker">Speaker</label><div class="row"><select id="voice" style="flex:1"></select><button class="btn sm" id="prevBtn">▶</button></div></div>
+              <div class="field"><label><span data-i="speed">Speed</span> <span id="speedV">1.00×</span></label><input type="range" id="speed" min="0.8" max="1.3" step="0.05" value="1"></div>
+            </div>
+            <div id="uploadVoice" hidden>
+              <div class="drop" id="drop"><b data-i="drop.t">Drop your voice recording here</b><br><span class="hint" data-i="drop.s">or click to choose · mp3, wav, m4a, ogg, video files · any language</span></div>
+              <input type="file" id="file" accept="audio/*,video/*" hidden>
+              <div class="hint" id="upInfo" style="margin-top:8px" data-i="up.hint">Tip: leave the story empty and ReelForge will write the captions from your recording.</div>
+            </div>
+            <div class="note" id="langNote" hidden></div>
+          </div>
+
+          <div class="card">
+            <h2><span class="n">4</span><span data-i="s4">Video</span></h2>
+            <div class="field"><label data-i="madefor">Made for</label>
+              <div class="seg" id="format"><button data-v="reels">Reels · Shorts · TikTok</button><button data-v="youtube">YouTube video</button><button data-v="square">Square post</button><button data-v="custom" data-i="custom">Custom</button></div>
+            </div>
+            <div class="opts">
+              <div class="field"><label data-i="length">Length</label>
+                <select id="length"><option value="auto">Auto: as long as my script</option><option value="30">Up to 30 seconds</option><option value="60">Up to 60 seconds (Reels / Shorts)</option><option value="90">Up to 90 seconds</option><option value="180">About 3 minutes</option><option value="300">About 5 minutes</option><option value="600">About 10 minutes (YouTube)</option></select>
+                <span class="hint" id="lenHint"></span></div>
+              <div class="field"><label data-i="res">Resolution</label><div class="seg" id="resolution"></div></div>
+              <div class="field"><label data-i="aspect">Shape</label><div class="seg" id="aspect"></div></div>
+              <div class="field"><label data-i="fps">Frames per second</label><div class="seg" id="fps"></div></div>
+              <div class="field"><label data-i="director">Director</label><div class="seg" id="director"><button data-v="auto" data-i="dir.auto">Auto</button><button data-v="free" data-i="dir.free">Free</button><button data-v="ai" data-i="dir.ai">AI</button></div><span class="hint" id="dirHint"></span></div>
+            </div>
+            <div class="row" style="gap:22px;margin-top:4px">
+              <label class="tog"><input type="checkbox" id="captions" checked><i></i><span data-i="captions">Captions</span></label>
+              <label class="tog"><input type="checkbox" id="music" checked><i></i><span data-i="music">Music</span></label>
+              <label class="tog"><input type="checkbox" id="sfx" checked><i></i><span data-i="sfx">Sound effects</span></label>
+            </div>
+            <div class="note" id="resNote" hidden></div>
+          </div>
+
+          <div class="row" style="gap:16px">
+            <button class="btn primary" id="makeBtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg><span data-i="make">Make video</span><span class="tc" id="makeTc">00:00</span></button>
+            <span class="hint" id="makeHint"></span>
+          </div>
+        </div>
+
+        <div class="sticky">
+          <div class="monitor" aria-live="polite">
+            <div class="head"><b id="monHead">Storyboard</b><span class="total" id="total">00:00</span></div>
+            <div class="meta"><span id="metaScenes">0 scenes</span><span id="metaFmt"></span><span class="chip" id="jobChip" hidden></span></div>
+            <div class="strip" id="strip"><div class="empty-strip"><big>Your scenes appear here</big>Paste a script and each sentence becomes a frame, with its timecode.</div></div>
+            <div class="preview" id="preview" hidden></div>
+            <div id="jobBox" hidden>
+              <div class="row sp" style="margin-bottom:7px"><b id="jobTitle" style="font:700 13px var(--ui);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:250px"></b><span id="jobPct" class="hint" style="font-family:var(--mono)"></span></div>
+              <div class="bar"><i id="jobBar"></i></div>
+              <div class="stages" id="stages"></div>
+              <div class="row" style="margin-top:12px" id="jobActs"></div>
+              <details style="margin-top:10px"><summary class="hint" data-i="details">Details</summary><div class="log" id="jobLog"></div></details>
+            </div>
+            <div class="joblist" id="jobList"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- LIBRARY -->
+    <section class="page" id="p-library">
+      <h1 data-i="lib.title">Library</h1>
+      <p class="sub" data-i="lib.sub">Every video you made. Files are in the data/out folder.</p>
+      <div class="lib" id="lib"></div>
+    </section>
+
+    <!-- VOICES -->
+    <section class="page" id="p-voices">
+      <h1 data-i="voices.title">Voices</h1>
+      <p class="sub" data-i="voices.sub">Free voices (Kokoro, Apache-2.0) that run on your computer. Press play to hear one. For other languages, use “My recording”.</p>
+      <div id="voiceLib"></div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="page" id="p-settings">
+      <h1 data-i="set.title">Settings</h1>
+      <p class="sub" data-i="set.sub">Everything is optional. ReelForge works with no account and no key.</p>
+      <div class="card">
+        <h2 data-i="set.ai">AI director (optional)</h2>
+        <p class="hint" style="margin-top:-6px" data-i="set.aiHint">Without a key, the free built-in director plans your scenes. With a key, an AI picks smarter scenes and can rewrite a topic into a full short. Works with DeepSeek, OpenAI, OpenRouter, or a free local model in Ollama.</p>
+        <div class="opts">
+          <div class="field"><label data-i="set.provider">Provider</label><select id="aiProvider"></select></div>
+          <div class="field"><label data-i="set.model">Model</label><input type="text" id="aiModel"></div>
+          <div class="field"><label data-i="set.url">API address</label><input type="text" id="aiUrl"></div>
+          <div class="field"><label data-i="set.key">API key</label><input type="password" id="aiKey" autocomplete="off" placeholder="sk-…"></div>
+        </div>
+        <div class="row"><button class="btn" id="saveAi" data-i="btn.save">Save</button><button class="btn" id="testAi" data-i="btn.test">Test connection</button><span id="aiStatus" class="hint"></span></div>
+        <p class="hint" data-i="set.keyNote">Your key is saved only on this computer (data/settings.json) and sent only to the address above.</p>
+      </div>
+      <div class="card">
+        <h2 data-i="set.defaults">Defaults for new videos</h2>
+        <div class="opts">
+          <div class="field"><label data-i="s2">Style</label><select id="dTemplate"></select></div>
+          <div class="field"><label data-i="lang">Video language</label><select id="dLang"></select></div>
+          <div class="field"><label data-i="res">Resolution</label><div class="seg" id="dRes"></div></div>
+          <div class="field"><label data-i="aspect">Shape</label><div class="seg" id="dAspect"></div></div>
+          <div class="field"><label data-i="fps">Frames per second</label><div class="seg" id="dFps"></div></div>
+        </div>
+        <div class="row" style="gap:22px">
+          <label class="tog"><input type="checkbox" id="dCaptions"><i></i><span data-i="captions">Captions</span></label>
+          <label class="tog"><input type="checkbox" id="dMusic"><i></i><span data-i="music">Music</span></label>
+          <label class="tog"><input type="checkbox" id="dSfx"><i></i><span data-i="sfx">Sound effects</span></label>
+        </div>
+      </div>
+      <div class="card">
+        <h2 data-i="set.perf">Speed &amp; quality</h2>
+        <div class="opts">
+          <div class="field"><label data-i="set.workers">Render workers (browsers at once)</label><input type="number" id="workers" min="1" max="16"><span class="hint" data-i="set.workersHint">More is faster but uses more memory. 2–4 suits most laptops.</span></div>
+          <div class="field"><label data-i="set.asr">Caption timing model</label>
+            <select id="asr"><option value="tiny">tiny (75 MB, fastest)</option><option value="base">base (145 MB, recommended)</option><option value="small">small (480 MB, better for Hindi/Urdu)</option><option value="medium">medium (1.5 GB)</option><option value="turbo">turbo (1.6 GB, best)</option><option value="off">off (estimate timing)</option></select>
+            <span class="hint" data-i="set.asrHint">Downloaded once, the first time it is needed.</span></div>
+        </div>
+        <button class="btn" id="saveDefaults" data-i="btn.save">Save</button>
+      </div>
+    </section>
+
+    <!-- HELP -->
+    <section class="page help" id="p-help">
+      <h1 data-i="help.title">Help</h1>
+      <div class="card">
+        <h3>How it works</h3>
+        <ol>
+          <li><b>Paste</b> a story or script. Copying a script from ChatGPT is fine: labels like <code>Hook:</code>, <code>Narrator:</code>, <code>[Visual: …]</code> and hashtags are removed automatically.</li>
+          <li><b>Pick a style.</b> Each style has its own look, music and scene types.</li>
+          <li><b>Pick a language and voice</b>, or upload your own recording (any language).</li>
+          <li><b>Choose the size</b> — up to 4K, vertical (9:16), wide (16:9) or square (1:1) — and press <b>Make video</b>.</li>
+        </ol>
+        <p>The director splits your text into scenes and picks backgrounds, characters, objects, numbers and lists from your words. A free voice reads it, Whisper times every caption word, a headless browser draws every frame, and music and sound effects are generated in code. Nothing is uploaded anywhere unless you add an AI key.</p>
+        <h3>Tips for better videos</h3>
+        <ul>
+          <li>Short sentences make cleaner scenes. One idea per sentence.</li>
+          <li>Mention places, animals, objects and feelings (“in the forest”, “a cat”, “she was scared”) — the free director draws them.</li>
+          <li>Put dialogue in quotes: <code>"Did you see it?"</code> becomes a speech bubble.</li>
+          <li>Numbers like <code>50 percent</code> or <code>$3 million</code> become animated counters; years become timelines in documentary styles.</li>
+          <li>For Top-5 videos, number the items: <code>5. …</code>, <code>4. …</code>.</li>
+          <li>For text-message stories, write lines as <code>Mom: where are you?</code>.</li>
+        </ul>
+        <h3>Languages</h3>
+        <div id="langTable"></div>
+        <h3>Sizes and speed</h3>
+        <p>16:9 and 1:1 videos place the vertical scene on a blurred copy of itself. 4K looks sharpest but takes about four times longer than 1080p and needs more memory; use 2 render workers for 4K on a laptop.</p>
+        <h3>Something went wrong?</h3>
+        <ul>
+          <li>Open <b>Details</b> under the progress bar to see the exact error.</li>
+          <li>“The voice model is missing” → run <code>./install.sh</code> again.</li>
+          <li>Captions are slightly early or late → pick a larger caption timing model in Settings.</li>
+          <li>The AI director failed → the free director is used automatically; check your key with “Test connection”.</li>
+        </ul>
+        <h3>Licenses</h3>
+        <p>ReelForge is MIT licensed. Voice: Kokoro-82M (Apache-2.0) via kokoro-onnx (MIT) and espeak-ng (GPL-3.0, used as a separate program library). Caption timing: faster-whisper (MIT) with OpenAI Whisper weights (MIT). Rendering: Playwright (Apache-2.0) and Chromium. Fonts: Poppins, Inter, Montserrat, Lora, JetBrains Mono and Noto (all SIL OFL). Video encoding: FFmpeg (installed separately). You own the videos you make; check the rights to any story or recording you use.</p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="modal" id="modal"><button class="x" id="modalX">✕</button><video id="modalVideo" controls playsinline></video></div>
+<div class="toast" id="toast"></div>
+<audio id="audio"></audio>
+
+<script>
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const api = async (path, opts = {}) => {
+  const o = { ...opts, headers: { ...(opts.headers || {}) } };
+  if (o.body && typeof o.body !== 'string' && !(o.body instanceof Blob) && !(o.body instanceof File)) { o.body = JSON.stringify(o.body); o.headers['Content-Type'] = 'application/json'; }
+  if ((o.method || 'GET') !== 'GET') o.headers['X-ReelForge'] = '1';
+  const r = await fetch(path, o); const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || r.statusText); return j;
+};
+let META, S, UI = 'en', state = { template: null, voiceSrc: 'free', upload: null, job: null };
+
+/* ---------------- i18n ---------------- */
+const T = {
+  hi: {
+    'nav.create': 'बनाएँ', 'nav.library': 'लाइब्रेरी', 'nav.voices': 'आवाज़ें', 'nav.settings': 'सेटिंग्स', 'nav.help': 'मदद',
+    'ui.language': 'ऐप की भाषा', 'ui.free': 'मुफ़्त और ओपन सोर्स · आपके कंप्यूटर पर चलता है',
+    'create.title': 'कहानी से वीडियो बनाइए', 'create.sub': 'कोई कहानी या स्क्रिप्ट पेस्ट करें (ChatGPT, किताब या अपने नोट्स से)। ReelForge सीन बनाता है, आवाज़, कैप्शन, संगीत और साउंड जोड़ता है — सब कुछ आपके कंप्यूटर पर, मुफ़्त।',
+    's1': 'आपकी कहानी या स्क्रिप्ट', 's2': 'स्टाइल', 's3': 'भाषा और आवाज़', 's4': 'वीडियो', 'story.ph': 'अपनी कहानी यहाँ पेस्ट करें…', 'title.ph': 'शीर्षक (वैकल्पिक)',
+    'btn.paste': 'पेस्ट करें', 'btn.example': 'उदाहरण देखें', 'btn.clear': 'साफ़ करें', 'keep': 'मेरे शब्द जैसे के तैसे रखें',
+    'lang': 'वीडियो की भाषा', 'voiceSrc': 'आवाज़', 'voice.free': 'मुफ़्त आवाज़', 'voice.upload': 'मेरी रिकॉर्डिंग', 'speaker': 'वक्ता', 'speed': 'गति',
+    'drop.t': 'अपनी आवाज़ की रिकॉर्डिंग यहाँ छोड़ें', 'drop.s': 'या क्लिक करके चुनें · mp3, wav, m4a, ogg, वीडियो · कोई भी भाषा', 'up.hint': 'सुझाव: कहानी खाली छोड़ दें, ReelForge आपकी रिकॉर्डिंग से कैप्शन लिख देगा।',
+    'res': 'रिज़ॉल्यूशन', 'aspect': 'आकार', 'fps': 'फ्रेम प्रति सेकंड', 'director': 'डायरेक्टर', 'dir.auto': 'ऑटो', 'dir.free': 'मुफ़्त', 'dir.ai': 'AI',
+    'madefor': 'किसके लिए', 'length': 'लंबाई', 'custom': 'कस्टम', 'captions': 'कैप्शन', 'music': 'संगीत', 'sfx': 'साउंड इफ़ेक्ट', 'make': 'वीडियो बनाएँ', 'your': 'आपका वीडियो', 'preview.empty': 'तैयार वीडियो यहाँ चलेगा।', 'details': 'विवरण',
+    'lib.title': 'लाइब्रेरी', 'lib.sub': 'आपके बनाए सारे वीडियो। फ़ाइलें data/out फ़ोल्डर में हैं।', 'voices.title': 'आवाज़ें', 'voices.sub': 'मुफ़्त आवाज़ें (Kokoro) जो आपके कंप्यूटर पर चलती हैं। सुनने के लिए ▶ दबाएँ। दूसरी भाषाओं के लिए “मेरी रिकॉर्डिंग” चुनें।',
+    'set.title': 'सेटिंग्स', 'set.sub': 'सब कुछ वैकल्पिक है। ReelForge बिना अकाउंट और बिना key के चलता है।', 'set.ai': 'AI डायरेक्टर (वैकल्पिक)',
+    'set.aiHint': 'बिना key के मुफ़्त डायरेक्टर सीन बनाता है। key के साथ AI बेहतर सीन चुनता है।', 'set.provider': 'प्रोवाइडर', 'set.model': 'मॉडल', 'set.url': 'API पता', 'set.key': 'API key',
+    'btn.save': 'सेव करें', 'btn.test': 'कनेक्शन जाँचें', 'set.keyNote': 'आपकी key सिर्फ़ इसी कंप्यूटर पर सेव होती है।', 'set.defaults': 'नए वीडियो की डिफ़ॉल्ट सेटिंग', 'set.perf': 'गति और क्वालिटी',
+    'set.workers': 'रेंडर वर्कर', 'set.workersHint': 'ज़्यादा = तेज़, पर ज़्यादा मेमोरी। लैपटॉप के लिए 2–4।', 'set.asr': 'कैप्शन टाइमिंग मॉडल', 'set.asrHint': 'पहली बार ज़रूरत पड़ने पर एक बार डाउनलोड होता है।', 'help.title': 'मदद',
+    'queued': 'कतार में', 'running': 'बन रहा है', 'done': 'तैयार', 'error': 'त्रुटि', 'cancelled': 'रद्द', 'download': 'डाउनलोड', 'cancel': 'रद्द करें', 'delete': 'हटाएँ', 'play': 'चलाएँ',
+    'st.plan': 'प्लान', 'st.voice': 'आवाज़', 'st.timing': 'कैप्शन', 'st.render': 'फ्रेम', 'st.mix': 'संगीत',
+  },
+  ur: {
+    'nav.create': 'بنائیں', 'nav.library': 'لائبریری', 'nav.voices': 'آوازیں', 'nav.settings': 'ترتیبات', 'nav.help': 'مدد',
+    'ui.language': 'ایپ کی زبان', 'ui.free': 'مفت اور اوپن سورس · آپ کے کمپیوٹر پر چلتا ہے',
+    'create.title': 'کہانی سے ویڈیو بنائیں', 'create.sub': 'کوئی کہانی یا اسکرپٹ پیسٹ کریں (ChatGPT، کتاب یا اپنے نوٹس سے)۔ ReelForge مناظر بناتا ہے، آواز، کیپشن، موسیقی اور ساؤنڈ شامل کرتا ہے — سب کچھ آپ کے کمپیوٹر پر، مفت۔',
+    's1': 'آپ کی کہانی یا اسکرپٹ', 's2': 'انداز', 's3': 'زبان اور آواز', 's4': 'ویڈیو', 'story.ph': 'اپنی کہانی یہاں پیسٹ کریں…', 'title.ph': 'عنوان (اختیاری)',
+    'btn.paste': 'پیسٹ کریں', 'btn.example': 'مثال دیکھیں', 'btn.clear': 'صاف کریں', 'keep': 'میرے الفاظ جوں کے توں رکھیں',
+    'lang': 'ویڈیو کی زبان', 'voiceSrc': 'آواز', 'voice.free': 'مفت آواز', 'voice.upload': 'میری ریکارڈنگ', 'speaker': 'بولنے والا', 'speed': 'رفتار',
+    'drop.t': 'اپنی آواز کی ریکارڈنگ یہاں چھوڑیں', 'drop.s': 'یا کلک کر کے منتخب کریں · mp3، wav، m4a، ogg، ویڈیو · کوئی بھی زبان', 'up.hint': 'مشورہ: کہانی خالی چھوڑ دیں، ReelForge آپ کی ریکارڈنگ سے کیپشن لکھ دے گا۔',
+    'res': 'ریزولیوشن', 'aspect': 'شکل', 'fps': 'فریم فی سیکنڈ', 'director': 'ڈائریکٹر', 'dir.auto': 'خودکار', 'dir.free': 'مفت', 'dir.ai': 'AI',
+    'madefor': 'کس کے لیے', 'length': 'دورانیہ', 'custom': 'اپنی مرضی', 'captions': 'کیپشن', 'music': 'موسیقی', 'sfx': 'ساؤنڈ ایفیکٹ', 'make': 'ویڈیو بنائیں', 'your': 'آپ کی ویڈیو', 'preview.empty': 'تیار ویڈیو یہاں چلے گی۔', 'details': 'تفصیل',
+    'lib.title': 'لائبریری', 'lib.sub': 'آپ کی بنائی ہوئی تمام ویڈیوز۔ فائلیں data/out فولڈر میں ہیں۔', 'voices.title': 'آوازیں', 'voices.sub': 'مفت آوازیں (Kokoro) جو آپ کے کمپیوٹر پر چلتی ہیں۔ سننے کے لیے ▶ دبائیں۔ دوسری زبانوں کے لیے “میری ریکارڈنگ” منتخب کریں۔',
+    'set.title': 'ترتیبات', 'set.sub': 'سب کچھ اختیاری ہے۔ ReelForge بغیر اکاؤنٹ اور بغیر key کے چلتا ہے۔', 'set.ai': 'AI ڈائریکٹر (اختیاری)',
+    'set.aiHint': 'key کے بغیر مفت ڈائریکٹر مناظر بناتا ہے۔ key کے ساتھ AI بہتر مناظر چنتا ہے۔', 'set.provider': 'فراہم کنندہ', 'set.model': 'ماڈل', 'set.url': 'API پتہ', 'set.key': 'API key',
+    'btn.save': 'محفوظ کریں', 'btn.test': 'کنکشن جانچیں', 'set.keyNote': 'آپ کی key صرف اسی کمپیوٹر پر محفوظ ہوتی ہے۔', 'set.defaults': 'نئی ویڈیوز کی بنیادی ترتیب', 'set.perf': 'رفتار اور معیار',
+    'set.workers': 'رینڈر ورکرز', 'set.workersHint': 'زیادہ = تیز، مگر زیادہ میموری۔ لیپ ٹاپ کے لیے 2–4۔', 'set.asr': 'کیپشن ٹائمنگ ماڈل', 'set.asrHint': 'پہلی بار ضرورت پڑنے پر ایک بار ڈاؤن لوڈ ہوتا ہے۔', 'help.title': 'مدد',
+    'queued': 'قطار میں', 'running': 'بن رہی ہے', 'done': 'تیار', 'error': 'خرابی', 'cancelled': 'منسوخ', 'download': 'ڈاؤن لوڈ', 'cancel': 'منسوخ کریں', 'delete': 'ہٹائیں', 'play': 'چلائیں',
+    'st.plan': 'منصوبہ', 'st.voice': 'آواز', 'st.timing': 'کیپشن', 'st.render': 'فریم', 'st.mix': 'موسیقی',
+  },
+};
+const EN = { queued: 'Queued', running: 'Making', done: 'Ready', error: 'Error', cancelled: 'Cancelled', download: 'Download', cancel: 'Cancel', delete: 'Delete', play: 'Play', 'nav.library': 'Open library',
+  'st.plan': 'Plan', 'st.voice': 'Voice', 'st.timing': 'Captions', 'st.render': 'Frames', 'st.mix': 'Music' };
+const t = k => (T[UI] && T[UI][k]) || EN[k] || k;
+function applyUI() {
+  document.documentElement.lang = UI; document.documentElement.dir = UI === 'ur' ? 'rtl' : 'ltr';
+  $$('[data-i]').forEach(el => { if (!el.dataset.en) el.dataset.en = el.innerHTML; el.innerHTML = (T[UI] && T[UI][el.dataset.i]) || el.dataset.en; });
+  $$('[data-ph]').forEach(el => { if (!el.dataset.enph) el.dataset.enph = el.placeholder; el.placeholder = (T[UI] && T[UI][el.dataset.ph]) || el.dataset.enph; });
+  if (state.job) showJob(state.job);
+}
+
+/* ---------------- helpers ---------------- */
+function toast(msg, bad) { const el = $('#toast'); el.textContent = msg; el.className = 'toast on' + (bad ? ' bad' : ''); clearTimeout(el._t); el._t = setTimeout(() => el.className = 'toast', 4200); }
+function seg(el, values, cur, labels, onChange) {
+  el.innerHTML = values.map((v, i) => `<button data-v="${v}" class="${String(v) === String(cur) ? 'on' : ''}">${labels ? labels[i] : v}</button>`).join('');
+  el.onclick = e => { const b = e.target.closest('button'); if (!b) return; [...el.children].forEach(c => c.classList.toggle('on', c === b)); onChange && onChange(b.dataset.v); };
+}
+const segVal = el => (el.querySelector('.on') || {}).dataset?.v;
+const THEME_SW = { stickman: ['#fff6d8', '#ffe3a3', '#ff5a36'], whiteboard: ['#F5EBD7', '#F5EBD7', '#e4572e'], chat: ['#ffffff', '#e9eef5', '#0a84ff'], countdown: ['#120024', '#2b0a4f', '#ffd400'],
+  horror: ['#050505', '#1a0606', '#d10000'], data: ['#ffffff', '#eef2f8', '#2563eb'], motivation: ['#ff7a18', '#af002d', '#ffe259'], documentary: ['#0e0c0a', '#2a2018', '#e0a84a'],
+  kids: ['#7ee8fa', '#eec0c6', '#ff4d8d'], news: ['#0b1e3f', '#12305f', '#e10600'], money: ['#05140c', '#0d2b1a', '#22c55e'], science: ['#06142e', '#0f2c5c', '#38bdf8'],
+  romance: ['#2b0f2e', '#7a1f4f', '#ff7eb6'], minimal: ['#000', '#1a1a1a', '#fff'] };
+const voiceName = id => { const [p, n] = id.split('_'); return n[0].toUpperCase() + n.slice(1) + (p[1] === 'f' ? ' ♀' : ' ♂'); };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmtDur = s => s ? `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}` : '';
+
+/* ---------------- navigation ---------------- */
+function go(p) {
+  $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.p === p)); $$('.page').forEach(s => s.classList.toggle('on', s.id === 'p-' + p));
+  if (p === 'library') loadLibrary(); if (p === 'voices') renderVoiceLib(); history.replaceState(null, '', '#' + p);
+}
+$('#nav').onclick = e => { const b = e.target.closest('button'); if (b) go(b.dataset.p); };
+
+/* ---------------- create page ---------------- */
+function langOptions(sel, cur) {
+  const L = META.languages, free = Object.keys(L).filter(k => L[k].kokoro), up = Object.keys(L).filter(k => !L[k].kokoro);
+  const o = k => `<option value="${k}" ${k === cur ? 'selected' : ''}>${L[k].name}${L[k].native !== L[k].name && L[k].native !== 'English' ? ' · ' + L[k].native : ''}</option>`;
+  sel.innerHTML = `<optgroup label="Free voice">${free.map(o).join('')}</optgroup><optgroup label="Upload your own voice">${up.map(o).join('')}</optgroup>`;
+}
+function renderTemplates() {
+  $('#tpls').innerHTML = Object.entries(META.templates).map(([id, tp]) => { const c = THEME_SW[tp.theme] || ['#333', '#555', '#f60'];
+    return `<button class="tpl ${id === state.template ? 'on' : ''}" data-id="${id}"><div class="sw" style="background:linear-gradient(160deg,${c[0]},${c[1]})"><i style="background:${c[2]}"></i><b>${esc(tp.theme)}</b></div><div class="t"><b>${esc(tp.name)}</b><span>${esc(tp.about)}</span></div></button>`; }).join('');
+}
+$('#tpls').onclick = e => { const b = e.target.closest('.tpl'); if (!b) return; state.template = b.dataset.id; renderTemplates(); };
+function onLang() {
+  const k = $('#lang').value, L = META.languages[k], note = $('#langNote');
+  $('#voice').innerHTML = (L.voices || []).map(v => `<option value="${v}">${voiceName(v)}</option>`).join('');
+  const tv = META.templates[state.template]?.voice; if (L.voices.includes(tv)) $('#voice').value = tv;
+  if (!L.kokoro) { setVoiceSrc('upload'); $('#voiceSrc').querySelector('[data-v=free]').disabled = true; }
+  else $('#voiceSrc').querySelector('[data-v=free]').disabled = false;
+  const msgs = [];
+  if (!L.kokoro) msgs.push(`${L.name}: there is no free voice for this language yet, so upload your own recording (you can record one on your phone).`);
+  if (L.experimental) msgs.push(L.experimental);
+  if (k === 'hi' && /[a-z]{3,}/i.test($('#story').value) && !/[\u0900-\u097F]/.test($('#story').value) && state.voiceSrc === 'free')
+    msgs.push('The free Hindi voice reads Hindi script (देवनागरी) best. Paste the story in Devanagari, or add an AI key so the director converts Roman Hindi for the voice.');
+  note.hidden = !msgs.length; note.innerHTML = msgs.map(esc).join('<br>');
+}
+function setVoiceSrc(v) { state.voiceSrc = v; [...$('#voiceSrc').children].forEach(c => c.classList.toggle('on', c.dataset.v === v)); $('#freeVoice').hidden = v !== 'free'; $('#uploadVoice').hidden = v !== 'upload'; updateHints(); }
+$('#voiceSrc').onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) setVoiceSrc(b.dataset.v); };
+$('#lang').onchange = () => { onLang(); updateHints(); };
+$('#speed').oninput = () => $('#speedV').textContent = (+$('#speed').value).toFixed(2) + '×';
+$('#prevBtn').onclick = () => playVoice($('#voice').value, $('#lang').value, $('#prevBtn'));
+function playVoice(v, lang, btn) {
+  const a = $('#audio'); $$('.pl.on').forEach(x => x.classList.remove('on')); btn.classList.add('on'); btn.dataset.txt = btn.textContent; btn.textContent = '…';
+  a.src = `/api/voice-preview?voice=${encodeURIComponent(v)}&lang=${encodeURIComponent(lang)}`;
+  a.oncanplay = () => btn.textContent = '■'; a.onended = a.onerror = () => { btn.textContent = '▶'; btn.classList.remove('on'); };
+  a.play().catch(() => { btn.textContent = '▶'; toast('Could not play the sample', true); });
+}
+function updateHints() {
+  const w = $('#story').value.trim().split(/\s+/).filter(Boolean).length; $('#wc').textContent = w ? `${w} words · about ${fmtDur(w / 2.5)}` : '';
+  const dir = segVal($('#director')); const ai = META.aiReady;
+  $('#dirHint').textContent = dir === 'free' ? 'Built-in, no key, works offline.' : dir === 'ai' ? (ai ? 'Uses your AI key from Settings.' : 'Add a key in Settings first.') : (ai ? 'Uses your AI key, falls back to free.' : 'No AI key set: uses the free director.');
+  $('#keepHint').textContent = $('#keepWords').checked ? 'Your text is narrated word for word.' : (ai ? 'The AI rewrites your story or topic into a 30–50 second viral short.' : 'Rewriting needs an AI key (Settings). Without one, your words are kept.');
+  // length: estimate from the words (about 2.5 per second) and compare with the chosen length
+  const secs = w / (2.5 * +$('#speed').value), lim = +$('#length').value || 0, ln = $('#lenHint');
+  if (state.voiceSrc === 'upload') ln.textContent = 'With your recording, the video is as long as the recording.';
+  else if (!lim) ln.textContent = w ? `Your script makes about ${fmtDur(secs)} of video.` : '';
+  else if (!$('#keepWords').checked && ai) ln.textContent = `The AI writes the script to fit about ${fmtDur(lim)}.`;
+  else if (w && secs > lim * 1.05) ln.innerHTML = `<span style="color:var(--warn)">Your script is about ${fmtDur(secs)}; only the first ~${fmtDur(lim)} (whole sentences) will be used.</span> Choose “Auto” to keep it all${ai ? ', or untick “Keep my exact words” to let the AI shorten it' : ''}.`;
+  else if (w && lim >= 120 && secs < lim * .5) ln.textContent = `Your script makes about ${fmtDur(secs)}. For a longer video, paste a longer script${ai ? ' or untick “Keep my exact words” so the AI expands it' : ''}.`;
+  else ln.textContent = w ? `About ${fmtDur(secs)} of video.` : '';
+  renderStrip();
+  const res = segVal($('#resolution')), note = $('#resNote');
+  note.hidden = res !== '4k'; note.textContent = 'Heads-up: 4K takes about 4× longer than 1080p and uses much more memory. Close other apps; 2 render workers is safest on laptops.';
+  onLangNoteOnly();
+}
+/* ---------------- storyboard (live preview of the scenes) ---------------- */
+const tc = s => { s = Math.max(0, Math.round(s)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+const LABEL_LINE = /^\s*(\*\*|#+)?\s*(title|visuals?|on[- ]?screen( text)?|b-?roll|camera|sfx|music|hashtags?)\s*[:\-–—]/i;
+const DIRECTION = /[\[(][^\])]*(visual|scene|music|sfx|sound|cut to|zoom|camera|shot|on[- ]?screen|pause|transition)[^\])]*[\])]/gi;
+const LABEL = /^\s*(\*\*)?\s*(hook|intro|body|ending|outro|cta|narrator|narration|voice ?over|vo|scene \d+)\s*(\(.*?\))?\s*[:\-–—]\s*(\*\*)?/i;
+function scenesOf(text) {   // a light copy of the director's cleanup + sentence split, for the preview only
+  const lines = text.replace(/\r/g, '').split('\n').filter(l => !LABEL_LINE.test(l) && !/^\s*#\w/.test(l))
+    .map(l => l.replace(DIRECTION, ' ').replace(LABEL, '').replace(/\*\*|__/g, '').trim());
+  const out = [];
+  lines.join('\n').split(/(?<=[.!?।؟。！？]["”’)]?)\s+|\n+/).map(x => x.trim()).filter(x => /[\p{L}\p{N}]/u.test(x)).forEach(x => {
+    const n = x.split(/\s+/).length, last = out.length ? out[out.length - 1].split(/\s+/).length : 99;
+    if (out.length && (last < 4 || n < 4) && last + n <= 30) out[out.length - 1] += ' ' + x; else out.push(x);
+  });
+  return out;
+}
+let SB = [];
+function renderStrip() {
+  const st = $('#strip'); if (st.dataset.mode === 'video') return;
+  const sc = scenesOf($('#story').value), sp = +$('#speed').value || 1, lim = +$('#length').value || 0;
+  let t = 0; SB = sc.map(x => { const d = x.split(/\s+/).length / (2.5 * sp) + .45, f = { x, s: t, cut: !!lim && t + d > lim * 1.05 && t > 0 }; if (!f.cut) t += d; return f; });
+  const kept = SB.filter(f => !f.cut).length, upload = state.voiceSrc === 'upload' && !SB.length;
+  $('#total').textContent = upload ? '--:--' : tc(t); $('#makeTc').textContent = upload ? 'REC' : tc(t);
+  $('#metaScenes').textContent = `${kept} scene${kept === 1 ? '' : 's'}`;
+  $('#metaFmt').textContent = `${segVal($('#aspect')) || ''} · ${(segVal($('#resolution')) || '').toUpperCase().replace('P', 'p')} · ${segVal($('#fps')) || ''} fps`;
+  st.innerHTML = SB.length ? SB.slice(0, 80).map((f, i) => `<div class="frame${f.cut ? ' cut' : ''}" style="animation-delay:${Math.min(i, 12) * 20}ms"><span class="tc">${String(i + 1).padStart(2, '0')}<s>${f.cut ? 'cut' : tc(f.s)}</s></span><p>${esc(f.x)}</p></div>`).join('')
+    + (SB.length > 80 ? `<div class="empty-strip">+ ${SB.length - 80} more scenes</div>` : '')
+    : `<div class="empty-strip"><big>${upload ? 'Your recording sets the pace' : 'Your scenes appear here'}</big>${upload ? 'Leave the script empty and ReelForge writes the captions from what you say.' : 'Paste a script and each sentence becomes a frame, with its timecode.'}</div>`;
+}
+function lightStrip(pct) { const fr = $$('#strip .frame:not(.cut)'), n = Math.round(fr.length * pct / 100); fr.forEach((f, i) => f.classList.toggle('lit', i < n)); }
+function showMonitor(mode, vid, aspect) {
+  const st = $('#strip'), pv = $('#preview');
+  st.dataset.mode = mode; st.hidden = mode === 'video'; pv.hidden = mode !== 'video';
+  $('#monHead').textContent = mode === 'video' ? 'Finished video' : 'Storyboard';
+  if (mode === 'video' && pv.dataset.vid !== vid) {
+    pv.dataset.vid = vid; pv.className = 'preview' + (aspect === '16:9' ? ' wide' : aspect === '1:1' ? ' square' : '');
+    pv.innerHTML = `<video src="/media/${vid}.mp4" controls playsinline autoplay></video>`;
+  }
+  if (mode !== 'video') { pv.innerHTML = ''; pv.dataset.vid = ''; renderStrip(); }
+}
+function onLangNoteOnly() { /* keep the Hindi-script hint in sync while typing */ if (document.activeElement === $('#story')) onLang(); }
+$('#story').oninput = updateHints; $('#keepWords').onchange = updateHints;
+$('#pasteBtn').onclick = async () => { try { $('#story').value = await navigator.clipboard.readText(); updateHints(); } catch { toast('Press Ctrl+V / ⌘V in the box to paste.'); $('#story').focus(); } };
+$('#clearBtn').onclick = () => { $('#story').value = ''; $('#title').value = ''; updateHints(); };
+const EXAMPLES = {
+  en: `Title: The Gorilla Nobody Saw\n\nHalf the people in this experiment missed a gorilla. A real one.\n\nIn 1999, two Harvard scientists showed students a short video. Six players passed basketballs, and the students had one job: count the passes.\n\nHalfway through, a woman in a gorilla suit walked right into the middle, thumped her chest, and walked off.\n\nWhen the clip ended, the scientists asked one question. "Did you see the gorilla?" About 50 percent of the students said no.\n\nTheir brains were so focused on counting that they simply filtered it out. Scientists call it inattentional blindness.\n\nSo next time you are sure you saw everything, ask yourself: what gorilla am I missing?`,
+  hi: `एक छोटे से गाँव में राजू नाम का एक लड़का रहता था। उसके पास एक बिल्ली थी।\nएक रात जंगल से अजीब आवाज़ें आने लगीं। सब लोग डर गए।\nराजू ने अपनी बिल्ली को उठाया और जंगल की तरफ चल पड़ा।\nवहाँ उसे एक छोटा सा हाथी का बच्चा मिला, जो अपनी माँ से बिछड़ गया था।\nराजू ने उसे उसकी माँ तक पहुँचाया, और पूरे गाँव ने उसकी बहादुरी की तारीफ़ की।\nक्या आप भी इतने बहादुर हैं?`,
+  ur: `ایک چھوٹے سے گاؤں میں علی نام کا ایک لڑکا رہتا تھا۔ اس کے پاس ایک بلی تھی۔\nایک رات جنگل سے عجیب آوازیں آنے لگیں۔ سب لوگ ڈر گئے۔\nعلی نے اپنی بلی کو اٹھایا اور جنگل کی طرف چل پڑا۔\nوہاں اسے ہاتھی کا ایک چھوٹا سا بچہ ملا جو اپنی ماں سے بچھڑ گیا تھا۔\nعلی نے اسے اس کی ماں تک پہنچایا، اور پورے گاؤں نے اس کی بہادری کی تعریف کی۔`,
+};
+$('#exampleBtn').onclick = () => { const k = $('#lang').value; $('#story').value = EXAMPLES[k] || EXAMPLES.en; updateHints(); onLang(); };
+// upload
+const drop = $('#drop');
+drop.onclick = () => $('#file').click();
+drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); }; drop.ondragleave = () => drop.classList.remove('over');
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); if (e.dataTransfer.files[0]) upload(e.dataTransfer.files[0]); };
+$('#file').onchange = () => $('#file').files[0] && upload($('#file').files[0]);
+async function upload(f) {
+  $('#upInfo').textContent = `Uploading ${f.name}…`;
+  try { const r = await api('/api/upload', { method: 'POST', body: f, headers: { 'X-Filename': encodeURIComponent(f.name) } });
+    state.upload = r; $('#upInfo').innerHTML = `✅ <b>${esc(r.name)}</b> · ${fmtDur(r.duration)} — ${esc(t('up.hint'))}`; drop.querySelector('b').textContent = '🎙️ ' + r.name;
+  } catch (e) { state.upload = null; $('#upInfo').textContent = e.message; toast(e.message, true); }
+}
+// make
+$('#makeBtn').onclick = async () => {
+  const body = { story: $('#story').value, title: $('#title').value, template: state.template, lang: $('#lang').value, keepWords: $('#keepWords').checked,
+    voice: state.voiceSrc === 'free' ? $('#voice').value : null, speed: +$('#speed').value, resolution: segVal($('#resolution')), aspect: segVal($('#aspect')),
+    fps: +segVal($('#fps')), director: segVal($('#director')), format: segVal($('#format')), length: $('#length').value, captions: $('#captions').checked, music: $('#music').checked, sfx: $('#sfx').checked };
+  if (state.voiceSrc === 'upload') { if (!state.upload) return toast('Upload your recording first.', true); body.voiceFile = state.upload.file; }
+  $('#makeBtn').disabled = true;
+  try { const j = await api('/api/generate', { method: 'POST', body }); state.job = j; showJob(j); poll(); toast('Started! You can keep working; it runs in the background.'); }
+  catch (e) { toast(e.message, true); } finally { $('#makeBtn').disabled = false; }
+};
+
+/* ---------------- jobs ---------------- */
+const STAGE_KEYS = ['plan', 'voice', 'timing', 'render', 'mix'];
+function showJob(j) {
+  $('#jobBox').hidden = false; $('#jobTitle').textContent = j.title || '…';
+  $('#jobBar').style.width = (j.pct || 0) + '%';
+  if (j.state === 'running' || j.state === 'queued') { if ($('#strip').dataset.mode === 'video') showMonitor('board'); lightStrip(j.pct || 0); } $('#jobPct').textContent = j.state === 'queued' ? (j.queuePos ? `#${j.queuePos + 1}` : '') : Math.round(j.pct || 0) + '%';
+  const chip = $('#jobChip'); chip.hidden = false; chip.className = 'chip ' + (j.state === 'done' ? 'ok' : j.state === 'error' ? 'warn' : ''); chip.textContent = t(j.state);
+  const si = STAGE_KEYS.indexOf(j.stage);
+  $('#stages').innerHTML = STAGE_KEYS.map((k, i) => `<span class="${j.state === 'done' || i < si ? 'done' : i === si ? 'on' : ''}">${t('st.' + k)}</span>`).join('');
+  $('#jobLog').textContent = (j.log || []).join('\n') + (j.error ? '\n\n' + j.error : '');
+  const acts = $('#jobActs');
+  if (j.state === 'done') {
+    acts.innerHTML = `<a class="btn sm" href="/media/${j.vid}.mp4?download=1">⬇ ${t('download')}</a><button class="btn sm" onclick="go('library')">${t('nav.library')}</button>`;
+    showMonitor('video', j.vid, j.aspect); $('#total').textContent = tc(j.duration || 0);
+    acts.insertAdjacentHTML('beforeend', `<button class="btn sm" onclick="showMonitor('board')">＋ New video</button>`);
+  } else if (j.state === 'error') { acts.innerHTML = `<span class="hint" style="color:var(--bad)">${esc(j.error || '')}</span>`; }
+  else if (j.state === 'queued' || j.state === 'running') acts.innerHTML = `<button class="btn sm danger" onclick="cancelJob('${j.id}')">${t('cancel')}</button>`;
+  else acts.innerHTML = '';
+}
+async function cancelJob(id) { await api(`/api/jobs/${id}/cancel`, { method: 'POST' }).catch(() => {}); }
+let pollT;
+async function poll() {
+  clearTimeout(pollT);
+  try {
+    const jobs = await api('/api/jobs');
+    if (state.job) { const cur = jobs.find(j => j.id === state.job.id); if (cur) { const was = state.job.state; state.job = cur; showJob(cur); if (was !== 'done' && cur.state === 'done') { toast('🎉 Your video is ready!'); refreshCount(); } } }
+    else if (jobs.length) { state.job = jobs[0]; showJob(jobs[0]); }
+    $('#jobList').innerHTML = jobs.filter(j => !state.job || j.id !== state.job.id).slice(0, 5).map(j => `<div class="jobmini" onclick='pick("${j.id}")'><span class="ti">${esc(j.title || j.vid)}</span><span class="chip ${j.state === 'done' ? 'ok' : ''}">${t(j.state)}${j.state === 'running' ? ' ' + Math.round(j.pct) + '%' : ''}</span></div>`).join('');
+    if (jobs.some(j => j.state === 'running' || j.state === 'queued')) pollT = setTimeout(poll, 1200);
+  } catch { pollT = setTimeout(poll, 4000); }
+}
+async function pick(id) { state.job = await api('/api/jobs/' + id); showJob(state.job); }
+
+/* ---------------- library ---------------- */
+async function refreshCount() { const v = await api('/api/videos'); $('#libCount').hidden = !v.length; $('#libCount').textContent = v.length; return v; }
+async function loadLibrary() {
+  const v = await refreshCount(), L = META.languages;
+  $('#lib').innerHTML = v.length ? v.map(m => `<div class="vid"><div class="th" role="button" tabindex="0" aria-label="Play ${esc(m.title)}" style="background-image:url('/media/${m.id}.jpg')" onclick="playVid('${m.id}')"><span class="dur">${fmtDur(m.duration)}</span></div>
+    <div class="meta"><b title="${esc(m.title)}">${esc(m.title)}</b><span><bdi dir="ltr">${m.render ? m.render.outW + '×' + m.render.outH : ''}</bdi> · ${esc((L[m.lang] || {}).name || '')} · ${new Date(m.created * 1000).toLocaleDateString()}</span></div>
+    <div class="acts"><a class="btn sm" href="/media/${m.id}.mp4?download=1">⬇ ${t('download')}</a><button class="btn sm ghost danger" onclick="delVid('${m.id}')">${t('delete')}</button></div></div>`).join('')
+    : `<div class="empty"><big>Nothing here yet</big>Videos you make are saved here. <a href="#create" onclick="go('create')">Make your first one</a>.</div>`;
+}
+function playVid(id) { $('#modalVideo').src = `/media/${id}.mp4`; $('#modal').classList.add('on'); $('#modalVideo').play(); }
+$('#modalX').onclick = $('#modal').onclick = e => { if (e.target.id === 'modal' || e.target.id === 'modalX') { $('#modal').classList.remove('on'); $('#modalVideo').pause(); } };
+async function delVid(id) { if (!confirm('Move this video to the trash folder (data/trash)?')) return; await api('/api/videos/' + id, { method: 'DELETE' }); loadLibrary(); }
+
+/* ---------------- voices page ---------------- */
+function renderVoiceLib() {
+  const L = META.languages;
+  $('#voiceLib').innerHTML = Object.entries(L).filter(([, l]) => l.kokoro).map(([k, l]) => `<div class="card"><h2>${esc(l.name)} ${l.native !== l.name && l.native !== 'English' ? '· ' + esc(l.native) : ''} ${l.experimental ? '<span class="chip warn">experimental</span>' : ''}</h2>
+    <div class="voices">${l.voices.map(v => `<div class="voice"><button class="pl" onclick="playVoice('${v}','${k}',this)">▶</button><div><b>${voiceName(v)}</b><small>${v}</small></div></div>`).join('')}</div></div>`).join('') +
+    `<div class="card"><h2>Upload your own voice</h2><p class="hint">${Object.values(L).filter(l => !l.kokoro).map(l => esc(l.name)).join(', ')} and any other language: record yourself reading the story, then choose “My recording” on the Create page. Captions are timed to your voice automatically.</p></div>`;
+}
+
+/* ---------------- settings page ---------------- */
+function fillSettings() {
+  const a = S.ai, d = S.defaults;
+  $('#aiProvider').innerHTML = Object.keys(META.providers).map(p => `<option value="${p}">${{ deepseek: 'DeepSeek', openai: 'OpenAI', openrouter: 'OpenRouter', ollama: 'Ollama (free, local)', custom: 'Other (OpenAI-compatible)' }[p]}</option>`).join('');
+  $('#aiProvider').value = a.provider || 'deepseek'; $('#aiModel').value = a.model || ''; $('#aiUrl').value = a.base_url || ''; $('#aiKey').value = a.key || '';
+  $('#aiStatus').innerHTML = META.aiReady ? '<span class="chip ok">AI director ready</span>' : '<span class="chip">No key: free director</span>';
+  $('#dTemplate').innerHTML = Object.entries(META.templates).map(([k, v]) => `<option value="${k}">${esc(v.name)}</option>`).join(''); $('#dTemplate').value = d.template;
+  langOptions($('#dLang'), d.lang);
+  seg($('#dRes'), META.resolutions, d.resolution, META.resolutions.map(r => r.toUpperCase().replace('P', 'p')));
+  seg($('#dAspect'), META.aspects, d.aspect); seg($('#dFps'), META.fps, d.fps);
+  $('#dCaptions').checked = d.captions; $('#dMusic').checked = d.music; $('#dSfx').checked = d.sfx;
+  $('#workers').value = S.workers; $('#asr').value = S.asrModel;
+}
+$('#aiProvider').onchange = () => { const p = META.providers[$('#aiProvider').value]; $('#aiUrl').value = p.base_url; $('#aiModel').value = p.model; };
+$('#saveAi').onclick = async () => {
+  try { S = await api('/api/settings', { method: 'POST', body: { ai: { provider: $('#aiProvider').value, model: $('#aiModel').value.trim(), base_url: $('#aiUrl').value.trim(), key: $('#aiKey').value.trim() } } });
+    META = await api('/api/meta'); fillSettings(); updateHints(); toast('Saved.'); } catch (e) { toast(e.message, true); }
+};
+$('#testAi').onclick = async () => {
+  $('#aiStatus').textContent = 'Testing…';
+  const r = await api('/api/test-ai', { method: 'POST', body: { ai: { provider: $('#aiProvider').value, model: $('#aiModel').value.trim(), base_url: $('#aiUrl').value.trim(), key: $('#aiKey').value.trim() } } }).catch(e => ({ ok: false, error: e.message }));
+  $('#aiStatus').innerHTML = r.ok ? '<span class="chip ok">✓ Connected</span>' : `<span class="chip warn">✗ ${esc(r.error || 'failed')}</span>`;
+};
+$('#saveDefaults').onclick = async () => {
+  try { S = await api('/api/settings', { method: 'POST', body: { defaults: { template: $('#dTemplate').value, lang: $('#dLang').value, resolution: segVal($('#dRes')), aspect: segVal($('#dAspect')), fps: +segVal($('#dFps')),
+    captions: $('#dCaptions').checked, music: $('#dMusic').checked, sfx: $('#dSfx').checked }, workers: +$('#workers').value, asrModel: $('#asr').value } });
+    toast('Saved. New videos will use these settings.'); applyDefaults(); } catch (e) { toast(e.message, true); }
+};
+$('#uiLang').onchange = async () => { UI = $('#uiLang').value; applyUI(); api('/api/settings', { method: 'POST', body: { uiLang: UI } }).catch(() => {}); };
+
+function applyDefaults() {
+  const d = S.defaults;
+  state.template = META.templates[d.template] ? d.template : Object.keys(META.templates)[0]; renderTemplates();
+  langOptions($('#lang'), d.lang); onLang();
+  seg($('#resolution'), META.resolutions, d.resolution, META.resolutions.map(r => r.toUpperCase().replace('P', 'p')), updateHints);
+  seg($('#aspect'), META.aspects, d.aspect, ['9:16 ▯', '16:9 ▭', '1:1 □'], () => setFormat('custom', true));
+  $('#length').value = d.length || 'auto';
+  setFormat(d.format || 'reels', true);
+  $('#format').onclick = e => { const b = e.target.closest('button'); if (b) setFormat(b.dataset.v); };
+  $('#length').onchange = updateHints;
+  seg($('#fps'), META.fps, d.fps);
+  [...$('#director').children].forEach(c => c.classList.toggle('on', c.dataset.v === (d.director || 'auto')));
+  $('#director').onclick = e => { const b = e.target.closest('button'); if (!b) return; [...$('#director').children].forEach(c => c.classList.toggle('on', c === b)); updateHints(); };
+  $('#captions').checked = d.captions; $('#music').checked = d.music; $('#sfx').checked = d.sfx; $('#speed').value = d.speed || 1; $('#speed').oninput();
+  updateHints();
+}
+// "Made for" presets set the shape and a sensible length; changing the shape by hand switches to Custom
+const FORMATS = { reels: { aspect: '9:16', length: '60' }, youtube: { aspect: '16:9', length: 'auto' }, square: { aspect: '1:1', length: '60' } };
+function setFormat(f, quiet) {
+  [...$('#format').children].forEach(c => c.classList.toggle('on', c.dataset.v === f));
+  const p = FORMATS[f];
+  if (p && !quiet) { [...$('#aspect').children].forEach(c => c.classList.toggle('on', c.dataset.v === p.aspect)); $('#length').value = p.length; }
+  updateHints();
+}
+function renderLangTable() {
+  const L = META.languages;
+  $('#langTable').innerHTML = `<table><tr><th>Language</th><th>Free voice</th><th>Your recording</th><th>Captions</th></tr>${Object.values(L).map(l => `<tr><td>${esc(l.name)} ${l.native !== l.name && l.native !== 'English' ? '· ' + esc(l.native) : ''}</td><td>${l.kokoro ? (l.experimental ? '✓ (experimental)' : '✓ ' + l.voices.length + ' voices') : '—'}</td><td>✓</td><td>✓${l.rtl ? ' right-to-left' : ''}</td></tr>`).join('')}</table>`;
+}
+
+(async function init() {
+  META = await api('/api/meta'); S = META.settings; UI = S.uiLang || 'en'; $('#uiLang').value = UI;
+  applyDefaults(); fillSettings(); renderLangTable(); applyUI(); refreshCount(); poll();
+  const h = location.hash.slice(1); if (['create', 'library', 'voices', 'settings', 'help'].includes(h)) go(h);
+})();
+</script>
+</body>
+</html>

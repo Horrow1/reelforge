@@ -1,0 +1,10 @@
+node_modules/
+.venv/
+models/
+data/
+engine/fonts/Noto*.ttf
+__pycache__/
+*.pyc
+.env
+.DS_Store
+.claude/

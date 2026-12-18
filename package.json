@@ -1,0 +1,12 @@
+{
+  "name": "reelforge",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Free, open-source app that turns a story or script into a finished animated short video, on your own computer.",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "playwright": "1.66.1"
+  }
+}

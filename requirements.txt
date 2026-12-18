@@ -1,0 +1,5 @@
+# ShortClips Python side: free, local voice (Kokoro) and caption timing (Whisper). No paid APIs.
+numpy>=1.26,<3
+soundfile>=0.12
+kokoro-onnx==0.6.1
+faster-whisper==1.2.1

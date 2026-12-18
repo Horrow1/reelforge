@@ -1,0 +1,105 @@
+# ReelForge
+
+[![CI](https://github.com/Horrow1/reelforge/actions/workflows/ci.yml/badge.svg)](https://github.com/Horrow1/reelforge/actions/workflows/ci.yml) ![License: MIT](https://img.shields.io/badge/license-MIT-green) ![Windows | macOS | Linux](https://img.shields.io/badge/runs%20on-Windows%20%7C%20macOS%20%7C%20Linux-blue)
+
+**Paste a story → get a finished animated video.** Free, open source, and it runs on your own computer.
+
+ReelForge turns a story or script (for example one you wrote with ChatGPT) into a short video. It draws cartoon scenes, reads the story with a natural voice, adds word-by-word captions, music and sound effects, and saves an MP4 at up to 4K.
+
+- **No account, no subscription, no key needed.** A built-in director plans the scenes offline.
+- **Optional AI director.** Add a DeepSeek, OpenAI or OpenRouter key, or use a free local model through Ollama, for smarter scenes, or to turn a one-line topic into a full short.
+- **Many languages.** Free voices for English (US/UK), Hindi, Spanish, French, Italian and Portuguese, plus an experimental Urdu voice. For any other language (Urdu, Arabic, Bengali, Punjabi, Tamil, German, Japanese…) upload your own recording, and the captions are timed to it automatically.
+- **Reels or YouTube.** Pick what it is made for (Reels / Shorts / TikTok, YouTube video, square post) and a length from 30 seconds to 10 minutes. A live storyboard shows every scene and its timecode before you start.
+- **14 styles.** Stick-figure explainer, whiteboard drawing, text-message story, top-5 countdown, horror, documentary, kids science, news, money, science & space, love story, motivation, data story, minimal quote.
+- **Your size.** 720p, 1080p, 1440p or 4K. Vertical 9:16 (TikTok, Reels, Shorts), wide 16:9 (YouTube) or square 1:1. 24, 30 or 60 fps.
+- **Web app with a sidebar.** Create, Library, Voices, Settings, Help. The interface is in English, Hindi and Urdu.
+
+## Install
+
+The installer sets up everything, including **FFmpeg, Node.js and Python** if they are missing. The first install downloads about 600 MB once: the voice model, a headless Chromium and the packages.
+
+### Windows 10 / 11
+1. **Code → Download ZIP** on this page, then unzip it (or `git clone https://github.com/Horrow1/reelforge.git`).
+2. Double-click **`install.bat`**. It uses `winget` for any missing tools. If it says a tool is still not found, close the window and run it again.
+3. Double-click **`start.bat`**. Your browser opens at http://localhost:7860.
+
+### macOS and Linux
+```bash
+git clone https://github.com/Horrow1/reelforge.git && cd reelforge
+./install.sh
+./start.sh
+```
+On macOS, missing tools come from Homebrew, which is installed for you if needed. On Linux they come from apt, dnf or pacman.
+
+The caption timing model (Whisper `base`, ~145 MB) downloads the first time you make a video. Detailed steps and troubleshooting: **[docs/INSTALL.md](docs/INSTALL.md)**.
+
+## How to use it
+
+1. **Create** → paste your story. Labels like `Hook:` / `Narrator:` / `[Visual: …]`, timestamps and hashtags from ChatGPT scripts are removed for you.
+2. Pick a **style**, a **language** and a **voice** (press ▶ to hear it), or choose **My recording** and drop in an audio file.
+3. Pick the **resolution**, **shape** and **fps**, then press **Make video**.
+4. Watch the progress (plan → voice → captions → frames → music). The video plays when it's ready and is saved in **Library** (`data/out/`).
+
+Tips: short sentences make clean scenes. Mention places, animals, objects and feelings, and the free director draws them. Put dialogue in "quotes" to get speech bubbles. Write numbers like "50 percent" to get animated counters. For top-5 videos, number the items (`5. …`).
+
+## How it works
+
+```
+story ─► director (free rules, or AI with your key) ─► scene plan (JSON)
+      ─► voice: Kokoro-82M on your CPU, or your own recording
+      ─► caption timing: Whisper (faster-whisper) hears the voice, timings are matched to your words
+      ─► frames: canvas engine in headless Chromium, in parallel
+      ─► music + sound effects: generated in code (numpy)
+      ─► FFmpeg: mux, loudness -14 LUFS, 16:9 / 1:1 framing ─► data/out/<id>.mp4
+```
+
+| Path | What it is |
+|---|---|
+| `app/server.py` | Local web server and job queue (Python standard library) |
+| `app/index.html` | The whole UI (no build step) |
+| `director_free.py` | Offline director: script cleaning, scene splitting, keyword → visuals |
+| `planner.py` | Optional AI director for any OpenAI-compatible API |
+| `build.py` | Voice, timing, render, music/SFX mix, final encode |
+| `speech.py` | Whisper transcription and word alignment |
+| `render.mjs` | Headless Chromium frame renderer (Playwright) |
+| `install.sh` / `install.bat` + `install.ps1` | Installers for macOS/Linux and Windows |
+| `start.sh` / `start.bat` | Start the app |
+| `tests/` | Unit tests and an end-to-end render test (run by CI on all three systems) |
+| `engine/` | Canvas animation engine: themes, scenes, characters, captions |
+| `languages.json`, `templates.json` | Languages/voices and styles |
+
+## Settings
+
+Everything is in the **Settings** page and saved to `data/settings.json` on your computer:
+
+- **AI director:** provider, model, API address and key. The key is never sent anywhere except the address you enter.
+- **Defaults:** style, language, resolution, shape, fps, captions, music, sound effects.
+- **Speed & quality:** how many browsers render at once, and the caption timing model (tiny → turbo).
+
+Environment variables (see [docs/INSTALL.md](docs/INSTALL.md)): `PORT` (default 7860), `HOST` (default 127.0.0.1; set `0.0.0.0` to share on your network, which has no login, so only do it on networks you trust), `REELFORGE_DATA` (data folder), `AI_KEY` / `DEEPSEEK_API_KEY`.
+
+## Honest limits
+
+- The look is 2D cartoon / motion graphics drawn in code, not photoreal AI video.
+- The free director uses rules, not understanding. It picks visuals from keywords, so an AI key gives better staging.
+- The free Urdu voice reuses a Hindi speaker. For natural Urdu, upload your own recording.
+- Japanese and Chinese have no free voice yet; upload a recording.
+- 16:9 and 1:1 place the vertical scene on a blurred background; scenes are designed for 9:16.
+- 4K takes about 4× longer than 1080p and needs plenty of memory.
+- It is a local app: each person runs it on their own computer. It is not a hosted multi-user service with logins or billing.
+
+## Contributing
+
+Translations, styles, scenes and fixes are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md). Security reports: [SECURITY.md](SECURITY.md).
+
+## Licenses
+
+ReelForge: MIT. Third-party parts:
+
+- Kokoro-82M voice weights: Apache-2.0. kokoro-onnx: MIT. espeak-ng: GPL-3.0, loaded as a library by kokoro-onnx.
+- faster-whisper: MIT. Whisper weights: MIT.
+- Playwright: Apache-2.0. Chromium: BSD.
+- Fonts: SIL Open Font License (Poppins, Inter, Inter Tight, Montserrat, Lora, JetBrains Mono, Noto Sans Devanagari, Noto Nastaliq Urdu, Noto Color Emoji).
+- FFmpeg is installed separately (LGPL/GPL).
+
+Make sure you have the rights to the stories and recordings you use.
