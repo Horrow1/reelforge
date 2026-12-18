@@ -81,12 +81,22 @@ ok "Chromium ready"
 say "Voice model (Kokoro-82M, Apache-2.0, about 350 MB, downloaded once)"
 mkdir -p models
 KURL=https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0
+# download with retries: networks drop, and curl's own --retry does not cover a refused connection
+dl() {  # dl URL FILE
+  local i
+  for i in 1 2 3 4 5; do
+    curl -fL --connect-timeout 20 --retry 3 --retry-delay 2 -C - -o "$2" "$1" && return 0
+    curl -fL --connect-timeout 20 -o "$2" "$1" && return 0     # if the server cannot resume
+    echo "  Download failed (try $i of 5), retrying in $((i * 5)) s..."; sleep $((i * 5))
+  done
+  return 1
+}
 sha() { if have shasum; then shasum -a 256 "$1" | cut -d' ' -f1; else sha256sum "$1" | cut -d' ' -f1; fi; }
 fetch() {
   local f="models/$1"
   if [ -s "$f" ] && [ "$(sha "$f")" = "$2" ]; then ok "$1 (already here)"; return; fi
   if [ -n "${MODELS_FROM:-}" ] && [ -s "$MODELS_FROM/$1" ]; then cp "$MODELS_FROM/$1" "$f"
-  else curl -fL --retry 3 -C - -o "$f" "$KURL/$1" || curl -fL --retry 3 -o "$f" "$KURL/$1"; fi
+  else dl "$KURL/$1" "$f" || die "Could not download $1. Check your internet connection and run ./install.sh again."; fi
   [ "$(sha "$f")" = "$2" ] || { rm -f "$f"; die "$1 did not download correctly; run ./install.sh again"; }
   ok "$1"
 }
@@ -95,7 +105,7 @@ fetch voices-v1.0.bin  bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29
 
 say "Fonts for Hindi and Urdu captions (Google Noto, OFL)"
 GF=https://github.com/google/fonts/raw/main/ofl
-font() { if [ -s "engine/fonts/$1" ]; then ok "$1"; else curl -fsL --retry 3 -o "engine/fonts/$1" "$2" && ok "$1"; fi; }
+font() { if [ -s "engine/fonts/$1" ]; then ok "$1"; else dl "$2" "engine/fonts/$1" 2>/dev/null || die "Could not download the font $1. Run ./install.sh again."; ok "$1"; fi; }
 font NotoSansDevanagari.ttf "$GF/notosansdevanagari/NotoSansDevanagari%5Bwdth,wght%5D.ttf"
 font NotoNastaliqUrdu.ttf   "$GF/notonastaliqurdu/NotoNastaliqUrdu%5Bwght%5D.ttf"
 [ "$OS" = Darwin ] || font NotoColorEmoji.ttf "$GF/notocoloremoji/NotoColorEmoji-Regular.ttf"

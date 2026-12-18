@@ -67,12 +67,19 @@ Ok 'Chromium ready'
 
 # ---------------------------------------------------------------- models + fonts
 Say 'Voice model (Kokoro-82M, Apache-2.0, about 350 MB, downloaded once)'
+function Download($url, $out) {   # networks drop: try 5 times before giving up
+  for ($i = 1; $i -le 5; $i++) {
+    try { Invoke-WebRequest -Uri $url -OutFile $out -UseBasicParsing; return }
+    catch { Write-Host "  Download failed (try $i of 5), retrying in $($i * 5) s..."; Start-Sleep -Seconds ($i * 5) }
+  }
+  Die "Could not download $url. Check your internet connection and run install.bat again."
+}
 New-Item -ItemType Directory -Force -Path models | Out-Null
 $kurl = 'https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0'
 function Fetch($name, $sha) {
   $f = Join-Path 'models' $name
   if ((Test-Path $f) -and ((Get-FileHash $f -Algorithm SHA256).Hash -eq $sha)) { Ok "$name (already here)"; return }
-  Invoke-WebRequest -Uri "$kurl/$name" -OutFile $f -UseBasicParsing
+  Download "$kurl/$name" $f
   if ((Get-FileHash $f -Algorithm SHA256).Hash -ne $sha) { Remove-Item $f -Force; Die "$name did not download correctly; run install.bat again." }
   Ok $name
 }
@@ -83,7 +90,7 @@ Say 'Fonts for Hindi and Urdu captions (Google Noto, OFL)'
 $gf = 'https://github.com/google/fonts/raw/main/ofl'
 function Font($name, $url) {
   $f = Join-Path 'engine\fonts' $name
-  if (-not (Test-Path $f)) { Invoke-WebRequest -Uri $url -OutFile $f -UseBasicParsing }
+  if (-not (Test-Path $f)) { Download $url $f }
   Ok $name
 }
 Font 'NotoSansDevanagari.ttf' "$gf/notosansdevanagari/NotoSansDevanagari%5Bwdth,wght%5D.ttf"
