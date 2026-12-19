@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0
+- Natural Urdu voice (Matcha-TTS trained on Urdu speech, Apache-2.0, 66 MB, about 20x faster than real time) is now the default Urdu speaker. It replaces the Hindi speaker reading Urdu and pronounces Urdu names correctly.
+- Optional expressive voice: Chatterbox Multilingual (MIT) with an energy control, installed with `--expressive-voice` / `-ExpressiveVoice`. Each line's energy follows the scene emotion or its punctuation. Every line is checked with Whisper: trailing breath is cut and lines with repeated or missing words are made again.
+- Installers fetch the Urdu voice with SHA-256 checks; the expressive voice lives in its own `.venv-expressive`.
+
 ## 1.1.0
 - 9 new styles: 2D cartoon story, cartoon explainer, soft 3D-look (clay) cartoon, facts & figures, did-you-know, comic book, spooky cartoon, history in cartoons, pencil sketch notebook.
 - New cartoon character rig: bean bodies, big eyes, hair styles, skin tones, outlined or softly shaded.

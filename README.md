@@ -16,7 +16,7 @@ ReelForge turns a story or script (for example one you wrote with ChatGPT) into 
 
 - **No account, no subscription, no key needed.** A built-in director plans the scenes offline.
 - **Optional AI director.** Add a DeepSeek, OpenAI or OpenRouter key, or use a free local model through Ollama, for smarter scenes, or to turn a one-line topic into a full short.
-- **Many languages.** Free voices for English (US/UK), Hindi, Spanish, French, Italian and Portuguese, plus an experimental Urdu voice. For any other language (Urdu, Arabic, Bengali, Punjabi, Tamil, German, Japanese…) upload your own recording, and the captions are timed to it automatically.
+- **Many languages.** Free voices for English (US/UK), Hindi, Urdu (a natural voice trained on Urdu speech), Spanish, French, Italian and Portuguese. For any other language (Urdu, Arabic, Bengali, Punjabi, Tamil, German, Japanese…) upload your own recording, and the captions are timed to it automatically.
 - **Reels or YouTube.** Pick what it is made for (Reels / Shorts / TikTok, YouTube video, square post) and a length from 30 seconds to 10 minutes. A live storyboard shows every scene and its timecode before you start.
 - **23 styles, each with a real preview.** 2D cartoon story, cartoon explainer, soft 3D-look (clay) cartoon, facts & figures, did-you-know, comic book, spooky cartoon, history in cartoons, pencil sketch, plus stick-figure explainer, whiteboard, text-message story, top-5 countdown, horror, documentary, kids science, news, money, science & space, love story, motivation, data story and minimal quote. The style cards show three real frames made by ReelForge itself.
 - **A production team in the app.** After the director plans the scenes, a hook producer, fact checker, retention editor and ending producer go over the whole video: strong on-screen text in the first seconds, every number shown on screen, something new at least every ~10 s, and an end card. A QC report appears in the job log. Your words are never changed.
@@ -41,7 +41,9 @@ git clone https://github.com/Horrow1/reelforge.git && cd reelforge
 ```
 On macOS, missing tools come from Homebrew, which is installed for you if needed. On Linux they come from apt, dnf or pacman.
 
-The caption timing model (Whisper `base`, ~145 MB) downloads the first time you make a video. Detailed steps and troubleshooting: **[docs/INSTALL.md](docs/INSTALL.md)**.
+The caption timing model (Whisper `base`, ~145 MB) downloads the first time you make a video.
+
+**Optional expressive voice** (Chatterbox, MIT, about 4.5 GB with PyTorch): `./install.sh --expressive-voice` on macOS/Linux, or `powershell -ExecutionPolicy Bypass -File install.ps1 -ExpressiveVoice` on Windows. It then appears as "Expressive ✦" in the speaker list for English, Spanish, French, Italian and Portuguese. Detailed steps and troubleshooting: **[docs/INSTALL.md](docs/INSTALL.md)**.
 
 ## How to use it
 
@@ -56,7 +58,7 @@ Tips: short sentences make clean scenes. Mention places, animals, objects and fe
 
 ```
 story ─► director (free rules, or AI with your key) ─► scene plan (JSON)
-      ─► voice: Kokoro-82M on your CPU, or your own recording
+      ─► voice: Kokoro-82M or the native Urdu voice on your CPU, the optional expressive voice, or your own recording
       ─► caption timing: Whisper (faster-whisper) hears the voice, timings are matched to your words
       ─► frames: canvas engine in headless Chromium, in parallel
       ─► music + sound effects: generated in code (numpy)
@@ -94,7 +96,9 @@ Environment variables (see [docs/INSTALL.md](docs/INSTALL.md)): `PORT` (default 
 
 - The look is 2D cartoon / motion graphics drawn in code, not photoreal AI video.
 - The free director uses rules, not understanding. It picks visuals from keywords, so an AI key gives better staging.
-- The free Urdu voice reuses a Hindi speaker. For natural Urdu, upload your own recording.
+- The natural Urdu voice is a single male speaker. Its energy follows each line ("!" lines are livelier), but it does not act out strong emotions.
+- The expressive voice (optional) is slow: about 7 seconds of work per second of speech on an M1 Pro. Lines it gets wrong are checked with Whisper and made again. It is offered for English, Spanish, French, Italian and Portuguese; its Hindi was less accurate than Kokoro's in our tests, so Hindi keeps Kokoro.
+- English subtitles for Hindi and Urdu come from Whisper "small" and can get a word wrong (in one test, the Urdu word for "cat" became "sacrifice").
 - Japanese and Chinese have no free voice yet; upload a recording.
 - 16:9 and 1:1 place the vertical scene on a blurred background; scenes are designed for 9:16.
 - 4K takes about 4× longer than 1080p and needs plenty of memory.
@@ -109,6 +113,8 @@ Translations, styles, scenes and fixes are welcome. Read [CONTRIBUTING.md](CONTR
 ReelForge: MIT. Third-party parts:
 
 - Kokoro-82M voice weights: Apache-2.0. kokoro-onnx: MIT. espeak-ng: GPL-3.0, loaded as a library by kokoro-onnx.
+- Natural Urdu voice: Matcha-TTS Urdu by AhsanTalal (Apache-2.0) and Vocos 22 kHz by BSC-LT (Apache-2.0), as the 16-bit files from riddleswan/urdu-voice; trained on UrduSpeech / AI4Bharat Rasa (CC BY 4.0).
+- Expressive voice (optional): Chatterbox Multilingual by Resemble AI (MIT). Its output carries Resemble AI's inaudible Perth watermark, which marks it as AI-generated.
 - faster-whisper: MIT. Whisper weights: MIT.
 - Playwright: Apache-2.0. Chromium: BSD.
 - Fonts: SIL Open Font License (Poppins, Inter, Inter Tight, Montserrat, Lora, JetBrains Mono, Noto Sans Devanagari, Noto Nastaliq Urdu, Noto Color Emoji).

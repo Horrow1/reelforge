@@ -60,25 +60,104 @@ def kokoro_lang(lang, voice):
     return 'en-gb' if voice.startswith('b') else 'en-us'
 
 
-def say_line(k, text, voice, speed, lang):
+VOICE_SR = 24000
+EXPRESSIVE_PY = os.path.join(HERE, '.venv-expressive', 'Scripts' if os.name == 'nt' else 'bin', 'python.exe' if os.name == 'nt' else 'python')
+# how lively each scene emotion should sound with the native Urdu and the expressive voices (0.25 calm .. 1 very energetic)
+ENERGY = {'excited': .9, 'happy': .75, 'angry': .9, 'roar': 1.0, 'scared': .7, 'sad': .3, 'calm': .3, 'whisper': .3}
+ACTED = {'excited', 'happy', 'angry', 'scared', 'sad', 'calm'}   # these voices act these out: no extra pitch effect needed
+
+
+def say_line(k, text, voice, speed, lang, energy=.5):
+    if voice == 'ur_natural':
+        import urdu_voice
+        if urdu_voice.available():
+            a, sr = urdu_voice.say(text, speed, energy)
+            return speech.resample(a, sr, VOICE_SR), VOICE_SR
+        log('The natural Urdu voice is not installed (run the installer again); using hm_omega.')
+        k, voice = k or kokoro(), 'hm_omega'
     lg = kokoro_lang(lang, voice)
     return k.create(speak_text(text) if lg.startswith('en') else text, voice=voice, speed=speed, lang=lg)
 
 
+def line_energy(text, emotion=None):
+    """how lively a line should sound: the scene's emotion if the director set one, else its punctuation and words"""
+    if emotion in ENERGY: return ENERGY[emotion]
+    t = text.lower()
+    if re.search(r'\b(whisper\w*|quiet\w*|softly|slowly|sad\w*|cried|alone)\b', t): return .35
+    if t.rstrip(' "\'”').endswith('!'): return .8
+    if t.rstrip(' "\'”').endswith('?'): return .65
+    return .55
+
+
+def _words(s):
+    return re.sub(r"[^\w\s']", ' ', s.lower()).split()
+
+
+def checked(clip, text, lang):
+    """-> (clip cut just after its last spoken word, word error vs the script 0..1), checked with Whisper"""
+    w, _, _ = speech.transcribe(speech.resample(clip, VOICE_SR, 16000), lang, 'base')
+    if not w: return clip, 1.0
+    clip = clip[:int(min(len(clip) / VOICE_SR, w[-1]['e'] + .18) * VOICE_SR)]
+    ref, hyp = _words(text), _words(' '.join(x['w'] for x in w))
+    d = list(range(len(hyp) + 1))
+    for i in range(1, len(ref) + 1):
+        p, d[0] = d[0], i
+        for j in range(1, len(hyp) + 1):
+            p, d[j] = d[j], min(d[j] + 1, d[j - 1] + 1, p + (ref[i - 1] != hyp[j - 1]))
+    return clip, d[len(hyp)] / max(1, len(ref))
+
+
+def expressive_lines(lines, wd):
+    """Chatterbox (optional add-on, own environment) for every line at once, so the 3 GB model loads only once"""
+    if not os.path.exists(EXPRESSIVE_PY):
+        sys.exit('The expressive voice is not installed. Run the installer with --expressive-voice, or pick another voice.')
+    req, out = os.path.join(wd, 'expressive.json'), os.path.join(wd, 'expressive'); shutil.rmtree(out, ignore_errors=True)
+    json.dump({'lines': lines}, open(req, 'w', encoding='utf-8'), ensure_ascii=False)
+    p = subprocess.Popen([EXPRESSIVE_PY, os.path.join(HERE, 'natural_voice.py'), req, out], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace')
+    tail = []
+    for ln in p.stdout:
+        tail = (tail + [ln.rstrip()])[-8:]
+        m = re.match(r'LINE (\d+)/(\d+)', ln)
+        if m: step('voice', round(95 * int(m.group(1)) / int(m.group(2))))
+    if p.wait(): sys.exit('The expressive voice failed:\n' + '\n'.join(tail))
+    res = []
+    for i in range(len(lines)):
+        a, sr = sf.read(os.path.join(out, f'{i:03d}.wav'), dtype='float32')
+        res.append(speech.resample(a if a.ndim == 1 else a.mean(1), sr, VOICE_SR))
+    return res
+
+
 def tts(scenes, voice, speed, wd, lang=None):
     """one Kokoro line per scene, trimmed, with breathing gaps; returns (voice track, rate, [(start, end, speech_len)])"""
-    parts, t, timing, sr = [], 0.0, [], 24000
-    k = kokoro()
+    parts, t, timing, sr = [], 0.0, [], VOICE_SR
+    vids = [sc.get('voice', voice) for sc in scenes]
+    k = kokoro() if any(v not in ('ur_natural', 'cb_expressive') for v in vids) else None
+    spoken_all = [sc.get('speak', sc['say']).strip() for sc in scenes]   # Hindi/Urdu from the AI director: 'speak' in native script
+    pre = {}
+    cb = [i for i, v in enumerate(vids) if v == 'cb_expressive']
+    if cb:
+        lg = (lang or 'en').split('-')[0]
+        items = [{'text': speak_text(spoken_all[i]) if lg == 'en' else spoken_all[i], 'lang': lg,
+                  'energy': line_energy(spoken_all[i], scenes[i].get('emotion'))} for i in cb]
+        got = [checked(c, it['text'], lg) for c, it in zip(expressive_lines(items, wd), items)]
+        for _ in range(2):   # the expressive model sometimes repeats or drops words: make those lines again, keep the best take
+            bad = [j for j, (_, err) in enumerate(got) if err > .15]
+            if not bad: break
+            log(f'expressive voice: making {len(bad)} line(s) again')
+            for j, c in zip(bad, expressive_lines([items[j] for j in bad], wd)):
+                take = checked(c, items[j]['text'], lg)
+                if take[1] < got[j][1]: got[j] = take
+        pre = {i: g[0] for i, g in zip(cb, got)}
     for i, sc in enumerate(scenes):
         text = sc['say'].strip()
-        spoken = sc.get('speak', text).strip()   # Hindi/Urdu from the AI director: 'speak' in native script for the voice
-        samples, sr = say_line(k, spoken, sc.get('voice', voice), speed, lang)
+        emo, v = sc.get('emotion'), vids[i]
+        samples = pre[i] if i in pre else say_line(k, spoken_all[i], v, speed, lang, line_energy(spoken_all[i], emo))[0]
         a = np.abs(samples); idx = np.where(a > .01)[0]
         if len(idx):
             samples = samples[max(0, idx[0] - int(.02 * sr)): idx[-1] + int(.06 * sr)]
-        if sc.get('emotion'):   # scared / roar / angry / sad / happy / excited / whisper / giant / tiny / echo / calm
+        if emo and not (v in ('ur_natural', 'cb_expressive') and emo in ACTED):   # scared / roar / whisper / giant / tiny / echo ...
             from emotion_fx import apply as emote
-            samples = emote(samples, sr, sc['emotion'])
+            samples = emote(samples, sr, emo)
         gap = .16 + (.22 if i == 0 or text.endswith(('?', '!')) else 0) + float(sc.get('hold', 0))
         dur = len(samples) / sr
         start, end = t, t + max(dur + gap, float(sc.get('min', 1.4)))
@@ -504,7 +583,11 @@ def preview(voice, lang, out):
                'hi': 'नमस्ते! यह आवाज़ आपकी कहानी सुनाएगी।', 'ur': 'السلام علیکم! یہ آواز آپ کی کہانی سنائے گی۔',
                'es': '¡Hola! Esta es la voz que contará tu historia.', 'fr': 'Bonjour ! Voici la voix qui racontera votre histoire.',
                'it': 'Ciao! Questa è la voce che racconterà la tua storia.', 'pt': 'Olá! Esta é a voz que vai contar a sua história.'}
-    s, sr = say_line(kokoro(), samples.get(lang, samples['en']), voice, 1.0, lang)
+    text = samples.get(lang, samples['en'])
+    if voice == 'cb_expressive':
+        s, sr = expressive_lines([{'text': text, 'lang': lang.split('-')[0], 'energy': .6}], tempfile.mkdtemp())[0], VOICE_SR
+    else:
+        s, sr = say_line(None if voice == 'ur_natural' else kokoro(), text, voice, 1.0, lang)
     sf.write(out, s, sr)
 
 

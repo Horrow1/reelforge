@@ -3,7 +3,7 @@
   "en":    {"name": "English (US)",  "native": "English",   "kokoro": "en-us", "whisper": "en", "voices": ["af_heart", "af_bella", "af_nicole", "af_sarah", "af_sky", "af_nova", "af_river", "af_jessica", "af_kore", "af_aoede", "am_michael", "am_adam", "am_fenrir", "am_puck", "am_echo", "am_eric", "am_liam", "am_onyx"]},
   "en-gb": {"name": "English (UK)",  "native": "English",   "kokoro": "en-gb", "whisper": "en", "voices": ["bf_emma", "bf_isabella", "bf_alice", "bf_lily", "bm_george", "bm_lewis", "bm_daniel", "bm_fable"]},
   "hi":    {"name": "Hindi",         "native": "हिन्दी",      "kokoro": "hi",    "whisper": "hi", "voices": ["hf_alpha", "hf_beta", "hm_omega", "hm_psi"]},
-  "ur":    {"name": "Urdu",          "native": "اردو",       "kokoro": "ur",    "whisper": "ur", "voices": ["hf_alpha", "hf_beta", "hm_omega", "hm_psi"], "rtl": true, "experimental": "The free Urdu voice reuses a Hindi speaker; for the best Urdu, upload your own recording."},
+  "ur":    {"name": "Urdu",          "native": "اردو",       "kokoro": "ur",    "whisper": "ur", "voices": ["ur_natural", "hf_alpha", "hf_beta", "hm_omega", "hm_psi"], "rtl": true},
   "es":    {"name": "Spanish",       "native": "Español",    "kokoro": "es",    "whisper": "es", "voices": ["ef_dora", "em_alex"]},
   "fr":    {"name": "French",        "native": "Français",   "kokoro": "fr-fr", "whisper": "fr", "voices": ["ff_siwis"]},
   "it":    {"name": "Italian",       "native": "Italiano",   "kokoro": "it",    "whisper": "it", "voices": ["if_sara", "im_nicola"]},

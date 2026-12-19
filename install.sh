@@ -2,13 +2,15 @@
 # ReelForge installer for macOS and Linux. It installs anything missing (FFmpeg, Node.js, Python),
 # then the Python and Node packages, a headless Chromium, the free voice model and the caption fonts.
 # Safe to run again: finished steps are skipped.     ./install.sh            (add --no-system to skip system packages)
+# Optional: ./install.sh --expressive-voice adds the expressive voice (Chatterbox, MIT, about 4.5 GB with PyTorch).
 set -euo pipefail
 cd "$(dirname "$0")"
 say()  { printf '\n\033[1;35m▸ %s\033[0m\n' "$*"; }
 ok()   { printf '  \033[32m✓\033[0m %s\n' "$*"; }
 die()  { printf '\n\033[1;31m✗ %s\033[0m\n  Help: docs/INSTALL.md\n' "$*"; exit 1; }
 have() { command -v "$1" >/dev/null 2>&1; }
-OS="$(uname -s)"; AUTO=1; [ "${1:-}" = "--no-system" ] && AUTO=0
+OS="$(uname -s)"; AUTO=1; EXPRESSIVE=0
+for a in "$@"; do case "$a" in --no-system) AUTO=0;; --expressive-voice) EXPRESSIVE=1;; esac; done
 SUDO=""; [ "$(id -u)" -ne 0 ] && have sudo && SUDO="sudo"
 
 find_python() {
@@ -96,12 +98,19 @@ fetch() {
   local f="models/$1"
   if [ -s "$f" ] && [ "$(sha "$f")" = "$2" ]; then ok "$1 (already here)"; return; fi
   if [ -n "${MODELS_FROM:-}" ] && [ -s "$MODELS_FROM/$1" ]; then cp "$MODELS_FROM/$1" "$f"
-  else dl "$KURL/$1" "$f" || die "Could not download $1. Check your internet connection and run ./install.sh again."; fi
+  else dl "${3:-$KURL/$1}" "$f" || die "Could not download $1. Check your internet connection and run ./install.sh again."; fi
   [ "$(sha "$f")" = "$2" ] || { rm -f "$f"; die "$1 did not download correctly; run ./install.sh again"; }
   ok "$1"
 }
 fetch kokoro-v1.0.onnx 7d5df8ecf7d4b1878015a32686053fd0eebe2bc377234608764cc0ef3636a6c5
 fetch voices-v1.0.bin  bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d
+
+say "Natural Urdu voice (Matcha-TTS + Vocos, Apache-2.0, 66 MB)"
+mkdir -p models/urdu
+UURL=https://huggingface.co/riddleswan/urdu-voice/resolve/987b4fe7498e7916a4fac53d42aaed9fd8c389ad
+fetch urdu/matcha_tts.wfp16.onnx 84a63056f34f63f219806f1ab6be93533a7e42641d16b5b4bdcd09408c041425 "$UURL/matcha_tts.wfp16.onnx"
+fetch urdu/vocos.wfp16.onnx      860562573af86b75e5f18a4023ea4902f272321ef4ae079595d8230c2a87b7a3 "$UURL/vocos.wfp16.onnx"
+fetch urdu/vocab.json            9688b078b253d6c3d5a9850501c9261f5647590062e07533cf95f5bd9c9ed0e7 "$UURL/vocab.json"
 
 say "Fonts for Hindi and Urdu captions (Google Noto, OFL)"
 GF=https://github.com/google/fonts/raw/main/ofl
@@ -109,6 +118,16 @@ font() { if [ -s "engine/fonts/$1" ]; then ok "$1"; else dl "$2" "engine/fonts/$
 font NotoSansDevanagari.ttf "$GF/notosansdevanagari/NotoSansDevanagari%5Bwdth,wght%5D.ttf"
 font NotoNastaliqUrdu.ttf   "$GF/notonastaliqurdu/NotoNastaliqUrdu%5Bwght%5D.ttf"
 [ "$OS" = Darwin ] || font NotoColorEmoji.ttf "$GF/notocoloremoji/NotoColorEmoji-Regular.ttf"
+
+if [ $EXPRESSIVE -eq 1 ]; then
+  say "Expressive voice (Chatterbox Multilingual, MIT): PyTorch and a 3 GB model, this takes a while"
+  PYX="$(find_python)"
+  [ -x .venv-expressive/bin/python ] || "$PYX" -m venv .venv-expressive
+  .venv-expressive/bin/python -m pip install -q --upgrade pip
+  .venv-expressive/bin/python -m pip install -q "chatterbox-tts==0.1.7" "setuptools<80" soundfile || die "Could not install the expressive voice."
+  .venv-expressive/bin/python natural_voice.py --download || die "Could not download the expressive voice model. Run ./install.sh --expressive-voice again."
+  ok "expressive voice"
+fi
 
 chmod +x start.sh
 say "ReelForge is installed. Start it with:  ./start.sh"

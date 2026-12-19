@@ -20,6 +20,13 @@ PY = sys.executable
 ENV = {**os.environ, 'PYTHONUTF8': '1', 'PYTHONIOENCODING': 'utf-8'}   # Hindi/Urdu log lines on Windows consoles
 TEMPLATES = json.load(open(os.path.join(ROOT, 'templates.json'), encoding='utf-8'))
 LANGS = {k: v for k, v in json.load(open(os.path.join(ROOT, 'languages.json'), encoding='utf-8')).items() if not k.startswith('_')}
+# optional voices: the native Urdu voice (small, from the installer) and the expressive add-on (install --expressive-voice)
+if not all(os.path.exists(os.path.join(ROOT, 'models', 'urdu', f)) for f in ('matcha_tts.wfp16.onnx', 'vocos.wfp16.onnx', 'vocab.json')):
+    LANGS['ur']['voices'] = [v for v in LANGS['ur']['voices'] if v != 'ur_natural']
+EXPRESSIVE = os.path.exists(os.path.join(ROOT, '.venv-expressive', 'Scripts' if os.name == 'nt' else 'bin', 'python.exe' if os.name == 'nt' else 'python'))
+if EXPRESSIVE:
+    for k in ('en', 'en-gb', 'es', 'fr', 'it', 'pt'):
+        if k in LANGS: LANGS[k]['voices'] = LANGS[k]['voices'] + ['cb_expressive']
 SETTINGS_FILE = os.path.join(DATA, 'settings.json')
 ID = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._-]{0,120}$')
 AUDIO_EXT = {'.mp3', '.wav', '.m4a', '.aac', '.ogg', '.opus', '.flac', '.webm', '.mp4', '.mov'}

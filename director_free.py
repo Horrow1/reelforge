@@ -477,7 +477,7 @@ def countdown_items(text):
     return out
 
 
-DEFAULT_VOICE = {'en': 'af_heart', 'en-gb': 'bf_emma', 'hi': 'hf_alpha', 'ur': 'hm_omega', 'es': 'ef_dora', 'fr': 'ff_siwis', 'it': 'if_sara', 'pt': 'pf_dora'}
+DEFAULT_VOICE = {'en': 'af_heart', 'en-gb': 'bf_emma', 'hi': 'hf_alpha', 'ur': 'ur_natural', 'es': 'ef_dora', 'fr': 'ff_siwis', 'it': 'if_sara', 'pt': 'pf_dora'}
 
 
 def make_plan(story, template, lang='en'):
