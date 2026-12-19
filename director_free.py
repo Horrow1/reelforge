@@ -121,7 +121,7 @@ DROP_LINE = re.compile(r'^\s*(?:\*\*|__)?\s*(?:visuals?|on[- ]?screen(?: text)?|
 DIRECTION = re.compile(r'[\[(][^\])]*(?:visual|scene|music|sfx|sound|cut to|zoom|b-?roll|camera|shot|on[- ]?screen|pause|beat|transition|fade|'
                        r'background|close[- ]?up|text:)[^\])]*[\])]', re.I)
 EMOJI_RE = re.compile('[\U0001F000-\U0001FAFF\u2600-\u27BF\uFE0F\u200D]')
-SENT_END = re.compile(r'(?<=[.!?।؟。！？]["”’)\]])\s+|(?<=[.!?।؟。！？])\s+|\n+')
+SENT_END = re.compile(r'(?<=[.!?।؟۔。！？]["”’)\]])\s+|(?<=[.!?।؟۔。！？])\s+|\n+')   # ۔ is the Urdu full stop
 
 
 # ------------------------------------------------------------------ text helpers
@@ -146,7 +146,7 @@ def clean_script(text):
     # a short first line without an ending stop is a title
     body = [l for l in lines]
     while body and not body[0]: body.pop(0)
-    if not title and len(body) > 2 and len(body[0].split()) <= 9 and not re.search(r'[.!?।؟。,:]$', body[0]):
+    if not title and len(body) > 2 and len(body[0].split()) <= 9 and not re.search(r'[.!?।؟۔。,:]$', body[0]):
         title = body.pop(0).strip('"“” ')
     return title, '\n'.join(body).strip()
 
@@ -199,11 +199,14 @@ def scene_texts(text, max_words=26):
     return out
 
 
+LOW_EMOJI = set('found search think why how win won lost fail failed wrong false idea light work plan dream study learn fast big small hot cold power strong'.split())
+
+
 def emojis_in(s, limit=3):
     found, low = [], s.lower()
     for phrase in ('ice cream',):
         if phrase in low: found.append(EMOJI[phrase])
-    for w in words_of(s):
+    for w in sorted(words_of(s), key=lambda w: w in LOW_EMOJI):   # things and places first, verbs and ideas last
         e = EMOJI.get(w) or (EMOJI.get(w[:-1]) if w.endswith('s') else None)
         if e and e not in found: found.append(e)
         if len(found) >= limit: break
@@ -232,10 +235,18 @@ def key_words(s, n=2):
     return sorted(ws, key=lambda w: (w.lower() not in EMOJI, -len(w)))[:n]
 
 
+def tidy_end(ws):
+    """a cut phrase must not end on a dangling word ('in her', 'the', 'a') or on a possessive (grandmother's)"""
+    ws = list(ws)
+    while len(ws) > 2 and (ws[-1].lower().strip(',;:') in STOP or re.search(r"['’]s$", ws[-1])):
+        ws.pop()
+    return ws
+
+
 def short(s, n=6):
     ws = re.sub(r'["“”]', '', s).split()
-    t = ' '.join(ws[:n]).rstrip(',;:—–-')
-    return t if len(ws) <= n else t.rstrip('.!?।') 
+    if len(ws) <= n: return ' '.join(ws).rstrip(',;:—–-')
+    return ' '.join(tidy_end(ws[:n])).rstrip(',;:—–-').rstrip('.!?।۔')
 
 
 def clause(s, n=6):
@@ -243,6 +254,7 @@ def clause(s, n=6):
     parts = [p.strip(' "“”') for p in re.split(r'[,:;،]\s+', s) if len(p.split()) >= 2]
     for p in reversed(parts):
         if 2 <= len(p.split()) <= n: return re.sub(r'^(?:and|but|or|so|then|y|et|e|aur|और|لیکن|اور)\s+', '', p, flags=re.I).rstrip('.!।')
+    if len(s.split()) <= n + 2: return re.sub(r'["“”]', '', s).rstrip('.!।')   # a short sentence reads better whole
     return short(s, n)
 
 
@@ -290,20 +302,21 @@ class Director:
         self.cast = names_in(text); self.env = None; self.chat_started = False; self.last_types = []
         self.fallback_emoji = {'horror-story': '👻', 'romance-story': '💞', 'money': '💰', 'science-space': '🪐', 'kids-science': '🧪',
                                'documentary': '📜', 'news-facts': '📰', 'data-story': '📊', 'motivation': '🔥', 'top5-countdown': '🏆',
-                               'text-story': '📱'}.get(template, '✨')
+                               'text-story': '📱', 'spooky-cartoon': '👻', 'facts-figures': '📊', 'did-you-know': '🤯',
+                               'history-cartoon': '📜', 'comic-book': '💥', 'cartoon-explainer': '💡', 'clay-3d': '✨'}.get(template, '✨')
 
     def actor(self, name, i, s, x):
         face, pose = feel_in(s) or ('neutral', 'stand')
-        a = {'x': x, 'pose': pose, 'face': face, 'color': SHIRTS[i % len(SHIRTS)]}
+        a = {'x': x, 'pose': pose, 'face': face, 'color': SHIRTS[i % len(SHIRTS)], 'name': name}   # the cartoon rig picks hair and skin from the name
         if ACC[i % len(ACC)]: a['acc'] = ACC[i % len(ACC)]
         return a
 
     def v_hook(self, s, k):
         es = emojis_in(s, 1)
-        return {'type': 'hook', 'emoji': es[0] if es else self.fallback_emoji, 'text': clause(s, 9), 'anim': 'float'}
+        return {'type': 'hook', 'emoji': es[0] if es else self.fallback_emoji, 'text': re.sub(r'["“”]', '', clause(s, 9)).strip(), 'anim': 'float'}
 
     def v_scene(self, s, k):
-        env = env_in(s) or self.env or {'horror-story': 'dark', 'science-space': 'space', 'romance-story': 'park', 'documentary': 'city'}.get(self.template, 'park')
+        env = env_in(s) or self.env or {'horror-story': 'dark', 'science-space': 'space', 'romance-story': 'park', 'documentary': 'city', 'spooky-cartoon': 'night', 'history-cartoon': 'city'}.get(self.template, 'park')
         self.env = env
         who = [n for n in self.cast if re.search(r'\b' + re.escape(n) + r'\b', s)] or (self.cast[:1] if self.cast else ['narrator'])
         if self.template == 'romance-story' and len(who) < 2: who = (self.cast + ['narrator', 'partner'])[:2]
@@ -347,7 +360,8 @@ class Director:
         suffix = {'%': '%', 'percent': '%', 'million': 'M', 'billion': 'B', 'thousand': 'K', 'lakh': ' lakh', 'crore': ' crore'}.get(num['unit'], ' ' + num['unit'] if num['unit'] and num['unit'] != 'year' else '')
         v = {'type': 'stat', 'value': num['v'], 'prefix': num['pre'], 'suffix': suffix, 'decimals': 1 if num['v'] % 1 else 0,
              'label': short(re.sub(r'\s+', ' ', re.sub(r'(?i)\b(?:about|around|nearly|almost|over|roughly|only|just|exactly)\s+(?=[$₹€£\d])', '', s)
-                                                  .replace(s[num['at']:num['end']], ' ')).strip(' ,.'), 6), 'emoji': es[0] if es else self.fallback_emoji}
+                                                  .replace(s[num['at']:num['end']], ' ')).strip(' ,.').lstrip(), 6), 'emoji': es[0] if es else self.fallback_emoji}
+        v['label'] = re.sub(r'(?i)^(?:that|it|this|there)\s+(?:is|are|was|were|has|had)\s+', '', v['label']).strip() or v['label']
         if suffix == '%' and 0 < num['v'] <= 100: v['ring'] = num['v'] / 100
         if num['unit'] == 'year': v.update(suffix='', decimals=0, value=int(num['v']), count=False)
         return v
@@ -366,7 +380,8 @@ class Director:
 
     def v_compare(self, s, k, left, right):
         def side(t):
-            es = emojis_in(t, 1); return {'title': phrase(t, 2), 'emoji': es[0] if es else '🔹', 'points': [short(t, 5)]}
+            es = emojis_in(t, 1); ws = [w for w in toks(t) if w.lower() not in STOP and not w[0].isdigit()][:3]
+            return {'title': ' '.join(ws) or phrase(t, 2), 'emoji': es[0] if es else '🔹', 'points': [t.strip(' ,.;') if len(t.split()) <= 12 else short(t, 9)]}
         return {'type': 'compare', 'left': side(left), 'right': side(right), 'winner': 'none'}
 
     def v_countdown(self, s, k, n, title=None):
@@ -403,7 +418,8 @@ class Director:
         items = [{'k': 'text', 'text': clause(s, 4), 'y': .2, 'size': 100, 'color': 'ink'}, {'k': 'underline', 'x': .5, 'y': .27, 'w': .5}]
         nums = numbers_in(s)
         if nums and nums[0]['unit'] != 'year':
-            n = nums[0]; items.append({'k': 'text', 'text': f"{n['pre']}{n['v']:g}{'%' if n['unit'] in ('%', 'percent') else ''}", 'y': .42, 'size': 190, 'color': 'accent'})
+            n = nums[0]; suf = {'%': '%', 'percent': '%', 'million': 'M', 'billion': 'B', 'thousand': 'K', 'lakh': ' lakh', 'crore': ' crore'}.get(n['unit'], '')
+            items.append({'k': 'text', 'text': f"{n['pre']}{n['v']:,g}{suf}", 'y': .42, 'size': 190, 'color': 'accent'})
         elif es: items.append({'k': 'emoji', 'e': es[0], 'x': .5, 'y': .44, 'size': 240})
         items.append({'k': 'stick', 'x': .5 if not es else .3, 'y': .7, 'pose': (face or ('neutral', 'point'))[1], 'face': (face or ('happy', 'point'))[0], 's': .9})
         if es and not nums: items.append({'k': 'arrow', 'x': .38, 'y': .6, 'x2': .55, 'y2': .5})
@@ -421,9 +437,11 @@ class Director:
         if self.template == 'minimal-quote': return self.v_quote(s, k) if k % 3 != 1 else self.v_kinetic(s, k)
         if k == 0 and 'hook' in T: return self.v_hook(s, k)
         if len(years) >= 2 and ok('timeline'): return self.v_timeline(s, k, nums)
+        if len(cmp) == 2 and min(len(c.split()) for c in cmp) >= 3 and ok('compare') and self.template in ('facts-figures', 'data-story', 'did-you-know', 'cartoon-explainer'):
+            return self.v_compare(s, k, cmp[0], cmp[1])
         if len(nums) >= 2 and ok('bars') and not years: return self.v_bars(s, k, nums)
         if nums and ok('stat') and (not years or len(nums) > len(years)): return self.v_stat(s, k, [x for x in nums if x['unit'] != 'year'][0])
-        if nums and ok('stat') and years and self.template in ('documentary', 'news-facts', 'data-story'): return self.v_stat(s, k, years[0])
+        if nums and ok('stat') and years and self.template in ('documentary', 'news-facts', 'data-story', 'facts-figures', 'history-cartoon'): return self.v_stat(s, k, years[0])
         if len(cmp) == 2 and min(len(c.split()) for c in cmp) >= 3 and ok('compare') and k % 2: return self.v_compare(s, k, cmp[0], cmp[1])
         if listy and ok('list'): return self.v_list(s, k, parts)
         if set(words_of(s)) & MOVE and ok('scene') and k < n - 1: return self.v_scene(s, k)
@@ -435,7 +453,10 @@ class Director:
         rota = {'stickman-explainer': ['scene', 'props', 'scene', 'kinetic', 'scene', 'reveal'], 'kids-science': ['scene', 'props', 'scene', 'reveal'],
                 'horror-story': ['scene', 'props', 'scene', 'kinetic', 'scene', 'quote'], 'documentary': ['scene', 'props', 'scene', 'quote'],
                 'science-space': ['scene', 'props', 'scene', 'reveal'], 'romance-story': ['scene', 'scene', 'quote'], 'motivation': ['kinetic', 'kinetic', 'quote', 'reveal'],
-                'money': ['kinetic', 'list', 'kinetic'], 'news-facts': ['reveal', 'hook'], 'data-story': ['hook'], 'top5-countdown': ['reveal']}.get(self.template, ['scene'])
+                'money': ['kinetic', 'list', 'kinetic'], 'news-facts': ['reveal', 'hook'], 'data-story': ['hook'], 'top5-countdown': ['reveal'],
+                'cartoon-story': ['scene', 'scene', 'props', 'scene', 'reveal'], 'cartoon-explainer': ['scene', 'props', 'scene', 'reveal'],
+                'clay-3d': ['scene', 'props', 'scene', 'reveal'], 'comic-book': ['scene', 'kinetic', 'scene', 'props'], 'spooky-cartoon': ['scene', 'props', 'scene', 'kinetic'],
+                'facts-figures': ['reveal', 'kinetic', 'hook'], 'did-you-know': ['scene', 'props', 'reveal'], 'history-cartoon': ['scene', 'props', 'scene', 'reveal']}.get(self.template, ['scene'])
         for j in range(len(rota)):
             t = rota[(k + j) % len(rota)]
             if t == 'list': continue

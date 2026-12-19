@@ -18,7 +18,9 @@ ReelForge turns a story or script (for example one you wrote with ChatGPT) into 
 - **Optional AI director.** Add a DeepSeek, OpenAI or OpenRouter key, or use a free local model through Ollama, for smarter scenes, or to turn a one-line topic into a full short.
 - **Many languages.** Free voices for English (US/UK), Hindi, Spanish, French, Italian and Portuguese, plus an experimental Urdu voice. For any other language (Urdu, Arabic, Bengali, Punjabi, Tamil, German, Japanese…) upload your own recording, and the captions are timed to it automatically.
 - **Reels or YouTube.** Pick what it is made for (Reels / Shorts / TikTok, YouTube video, square post) and a length from 30 seconds to 10 minutes. A live storyboard shows every scene and its timecode before you start.
-- **14 styles.** Stick-figure explainer, whiteboard drawing, text-message story, top-5 countdown, horror, documentary, kids science, news, money, science & space, love story, motivation, data story, minimal quote.
+- **23 styles, each with a real preview.** 2D cartoon story, cartoon explainer, soft 3D-look (clay) cartoon, facts & figures, did-you-know, comic book, spooky cartoon, history in cartoons, pencil sketch, plus stick-figure explainer, whiteboard, text-message story, top-5 countdown, horror, documentary, kids science, news, money, science & space, love story, motivation, data story and minimal quote. The style cards show three real frames made by ReelForge itself.
+- **A production team in the app.** After the director plans the scenes, a hook producer, fact checker, retention editor and ending producer go over the whole video: strong on-screen text in the first seconds, every number shown on screen, something new at least every ~10 s, and an end card. A QC report appears in the job log. Your words are never changed.
+- **Subtitles your way.** In the video language, in English (Hindi, Urdu and other videos get English subtitles through Whisper's free offline translation), or off.
 - **Your size.** 720p, 1080p, 1440p or 4K. Vertical 9:16 (TikTok, Reels, Shorts), wide 16:9 (YouTube) or square 1:1. 24, 30 or 60 fps.
 - **Web app with a sidebar.** Create, Library, Voices, Settings, Help. The interface is in English, Hindi and Urdu.
 
@@ -73,7 +75,9 @@ story ─► director (free rules, or AI with your key) ─► scene plan (JSON)
 | `install.sh` / `install.bat` + `install.ps1` | Installers for macOS/Linux and Windows |
 | `start.sh` / `start.bat` | Start the app |
 | `tests/` | Unit tests and an end-to-end render test (run by CI on all three systems) |
-| `engine/` | Canvas animation engine: themes, scenes, characters, captions |
+| `engine/` | Canvas animation engine: themes, scenes, stick-figure and cartoon characters (`toon.js`), captions |
+| `team.py` | Production team pass: hook, numbers on screen, pacing, ending, QC report |
+| `tools/make_previews.py` | Renders the style previews in `app/previews/` |
 | `languages.json`, `templates.json` | Languages/voices and styles |
 
 ## Settings
@@ -81,7 +85,7 @@ story ─► director (free rules, or AI with your key) ─► scene plan (JSON)
 Everything is in the **Settings** page and saved to `data/settings.json` on your computer:
 
 - **AI director:** provider, model, API address and key. The key is never sent anywhere except the address you enter.
-- **Defaults:** style, language, resolution, shape, fps, captions, music, sound effects.
+- **Defaults:** style, language, resolution, shape, fps, subtitles (video language / English / off), music, sound effects.
 - **Speed & quality:** how many browsers render at once, and the caption timing model (tiny → turbo).
 
 Environment variables (see [docs/INSTALL.md](docs/INSTALL.md)): `PORT` (default 7860), `HOST` (default 127.0.0.1; set `0.0.0.0` to share on your network, which has no login, so only do it on networks you trust), `REELFORGE_DATA` (data folder), `AI_KEY` / `DEEPSEEK_API_KEY`.

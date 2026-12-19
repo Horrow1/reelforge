@@ -26,7 +26,7 @@ python -m unittest discover -s tests   # fast tests, no models needed
 | Add an API endpoint or setting | `app/server.py` |
 | Improve the free director (keywords, scene choice) | `director_free.py` |
 | Improve the AI director prompt | `planner.py`, `director_rules.json` |
-| Add a style | `templates.json` + a theme in `engine/main.js` |
+| Add a style | `templates.json` + a theme in `engine/main.js`, then run `.venv/bin/python tools/make_previews.py <id>` for its card preview |
 | Add or change a scene type | `engine/scenes.js` (+ schema in `planner.py`) |
 | Add a language or voice | `languages.json` (+ UI text in `app/index.html` for interface languages) |
 | Music and sound effects | `build.py` (all generated in code) |

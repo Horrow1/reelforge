@@ -1,6 +1,12 @@
 // ReelForge — engine core: themes, frame loop, captions, transitions, overlays.
 // Driven by render.mjs:  await setup(plan);  frames(t0, n, fps) -> [jpeg dataURL, ...]
 const THEMES = {
+  toon:        { bg: ['#fff1cc', '#ffd98a'], text: '#221c22', ink: '#221c22', accent: '#ff5a36', accent2: '#3fa7ff', accentText: '#fff', family: 'Poppins', caption: 'pop', transition: 'whip', grain: .03, headBox: '#ffffff', headColor: '#221c22', pattern: 'dots', rig: 'toon' },
+  clay:        { bg: ['#fbe7da', '#e9d3f2'], text: '#2b2140', ink: '#2b2140', accent: '#ff7a59', accent2: '#7c6cf2', accentText: '#fff', family: 'Poppins', caption: 'pop', transition: 'fade', grain: .02, vignette: .25, headBox: '#ffffff', headColor: '#2b2140', pattern: 'blobs', rig: 'toon', clay: true },
+  comic:       { bg: ['#ffe45c', '#ffb21f'], text: '#ffffff', ink: '#111', accent: '#e8202a', accent2: '#1d3bff', accentText: '#fff', family: 'Montserrat', caption: 'box', transition: 'flash', flashColor: '#ffffff', textStroke: '#000', headBox: '#ffffff', headColor: '#111', pattern: 'halftone', rig: 'toon' },
+  spooky:      { bg: ['#120826', '#2b1450'], text: '#f3ecff', ink: '#120826', accent: '#9dff5c', accent2: '#b07cff', accentText: '#120826', family: 'Poppins', caption: 'pop', transition: 'flash', flashColor: '#000000', grain: .08, vignette: .65, glow: '#9dff5c', textStroke: '#000', pattern: 'blobs', rig: 'toon', toonInk: '#0b0614' },
+  facts:       { bg: ['#0d0d0f', '#1d1d24'], text: '#ffffff', ink: '#111', accent: '#ffd400', accent2: '#00d1ff', accentText: '#111', family: 'Montserrat', caption: 'pop', transition: 'zoom', textStroke: '#000', grain: .03, pattern: 'grid', glow: '#ffd400', card: '#1c1c22' },
+  sketch:      { bg: ['#fdfcf5', '#fdfcf5'], paper: '#fdfcf5', text: '#33333d', ink: '#33333d', accent: '#e4572e', accent2: '#2e86de', family: 'Poppins', caption: 'ink', transition: 'wipe', grain: .03, camera: 'still', ruled: true },
   stickman:    { bg: ['#fff6d8', '#ffe3a3'], text: '#221c22', ink: '#221c22', accent: '#ff5a36', accent2: '#3fa7ff', accentText: '#fff', family: 'Poppins', caption: 'pop', transition: 'whip', grain: .035, headBox: '#ffffff', headColor: '#221c22', pattern: 'dots' },
   whiteboard:  { bg: ['#F5EBD7', '#F5EBD7'], paper: '#F5EBD7', text: '#2b2b2b', ink: '#2b2b2b', accent: '#e4572e', accent2: '#2e86de', family: 'Poppins', caption: 'ink', transition: 'wipe', grain: .03, camera: 'still' },
   kinetic:     { bg: ['#0b0b10', '#1a1a26'], text: '#ffffff', ink: '#111', accent: '#ffe600', accent2: '#ff2e63', accentText: '#111', family: 'Montserrat', caption: 'pop', transition: 'zoom', grain: .06, pattern: 'grid', textStroke: '#000' },
@@ -135,7 +141,21 @@ function compose(t) {
   overlays(t, i);
 }
 
+function endCard(t) {   // closing card from the production team: title + a short call to action over a dimmed last frame
+  const ec = PLAN.endCard, T = PLAN.duration; if (!ec || !T) return false;
+  const lt = t - (T - ec.secs); if (lt < 0) return false;
+  const k = E.outCubic(clamp(lt / .35));
+  ctx.save(); ctx.globalAlpha = k; themeBg(ctx, TH, t); ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;   // a clean card, not text on text
+  ctx.translate(W / 2, H * .44); const s = .85 + .15 * E.outBack(clamp(lt / .45)); ctx.scale(s, s); ctx.globalAlpha = k;
+  if (ec.title) text(ctx, ec.title, 0, -150, { size: 78, family: TH.family, color: '#fff', upper: true, maxW: 860, maxLines: 3, stroke: '#000', strokeW: 12 });
+  ctx.font = font(60, 800, TH.family); const tw = Math.min(900, ctx.measureText(ec.text).width + 110);
+  ctx.fillStyle = TH.accent; rr(ctx, -tw / 2, 40, tw, 120, 60); ctx.fill();
+  text(ctx, ec.text, 0, 100, { size: 60, family: TH.family, color: TH.accentText || '#fff', maxW: 820, maxLines: 1 });
+  ctx.restore(); return true;
+}
+
 function overlays(t, i) {
+  if (endCard(t)) return;
   const v = PLAN.scenes[i].visual || {};
   const capOn = v.captions ?? (PLAN.subtitles === 'en' || !DEFAULT_CAPTION_OFF.has(v.type));
   if (capOn && TH.caption !== 'none') drawCaption(t);

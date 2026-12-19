@@ -552,7 +552,7 @@ def main():
     tl = {k: v for k, v in plan.items() if k != 'scenes'}
     tl['scenes'] = [{**sc, 'start': round(st, 3), 'end': round(en, 3)} for sc, (st, en, _) in zip(scenes, timing)]
     tl['words'] = words
-    tl['duration'] = round(timing[-1][1] + .4, 3)
+    tl['duration'] = round(timing[-1][1] + .4 + float((plan.get('endCard') or {}).get('secs') or 0), 3)
     tl['scenes'][-1]['end'] = tl['duration']
     tl['rtl'] = not english and bool(LANGS.get(lang, {}).get('rtl')) and not (plan.get('captionScript') != 'native' and any(sc.get('speak') for sc in scenes))
     json.dump(tl, open(tlp, 'w', encoding='utf-8'), indent=1, ensure_ascii=False)

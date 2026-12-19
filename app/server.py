@@ -37,7 +37,7 @@ PROVIDERS = {
 DEFAULTS = {
     'ai': {'provider': 'deepseek', 'base_url': PROVIDERS['deepseek']['base_url'], 'model': 'deepseek-chat', 'key': ''},
     'defaults': {'template': 'stickman-explainer', 'lang': 'en', 'resolution': '1080p', 'aspect': '9:16', 'fps': 30,
-                 'captions': True, 'subtitles': 'native', 'music': True, 'sfx': True, 'director': 'auto', 'speed': 1.0, 'format': 'reels', 'length': 'auto'},
+                 'captions': True, 'subtitles': 'native', 'endCard': True, 'music': True, 'sfx': True, 'director': 'auto', 'speed': 1.0, 'format': 'reels', 'length': 'auto'},
     'workers': max(1, min(4, (os.cpu_count() or 4) // 2)),
     'asrModel': 'base',
     'uiLang': 'en',
@@ -178,6 +178,9 @@ def process(job):
     if o.get('captionScript'): plan['captionScript'] = o['captionScript']
     plan['asrModel'] = s.get('asrModel', 'base')
     if voice_file: plan['voiceFile'] = voice_file
+    import team
+    plan, report = team.produce(plan, end_card=bool(o.get('endCard', True)))
+    jlog(job, 'Production team: ' + ' · '.join(report))
     job['title'] = plan.get('title', job['vid']); job['director'] = plan.get('director')
     pp = os.path.join(DATA, 'plans', job['vid'] + '.json')
     json.dump(plan, open(pp, 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
@@ -202,7 +205,10 @@ def fit_length(job, plan, secs, speed, recorded):
 
 
 def new_job(opts):
-    vid = time.strftime('%Y%m%d-%H%M%S') + '-' + slug(opts.get('title') or opts.get('story', '')[:40] or 'recording')
+    base = time.strftime('%Y%m%d-%H%M%S') + '-' + slug(opts.get('title') or opts.get('story', '')[:40] or 'recording')
+    taken = {j['vid'] for j in JOBS.values()}
+    vid, n = base, 2   # two videos in the same second with the same (or a non-Latin) title must not overwrite each other
+    while vid in taken or os.path.exists(os.path.join(DATA, 'out', vid + '.mp4')): vid = f'{base}-{n}'; n += 1
     job = {'id': uuid.uuid4().hex[:10], 'vid': vid, 'state': 'queued', 'stage': 'queued', 'pct': 0, 'log': [], 'error': None,
            'created': time.time(), 'title': opts.get('title') or (opts.get('story') or '')[:60], 'opts': opts}
     JOBS[job['id']] = job; Q.put(job)
@@ -300,6 +306,9 @@ class H(BaseHTTPRequestHandler):
                 r = subprocess.run([PY, os.path.join(ROOT, 'build.py'), '--preview', voice, lang, out], cwd=ROOT, env=ENV, capture_output=True, text=True, encoding='utf-8')
                 if r.returncode or not os.path.exists(out): return self.send(500, {'error': (r.stderr or 'preview failed')[-300:]})
             return self.file(out, 'audio/wav')
+        m = re.match(r'^/previews/([\w-]+)\.jpg$', p)   # style previews rendered by tools/make_previews.py
+        if m and os.path.isfile(os.path.join(APP, 'previews', m.group(1) + '.jpg')):
+            return self.file(os.path.join(APP, 'previews', m.group(1) + '.jpg'), 'image/jpeg')
         m = re.match(r'^/fonts/([\w.-]+\.(?:ttf|woff2))$', p)   # the app UI uses the engine's own bundled fonts (works offline)
         if m and os.path.isfile(os.path.join(ROOT, 'engine', 'fonts', m.group(1))):
             return self.file(os.path.join(ROOT, 'engine', 'fonts', m.group(1)), 'font/woff2' if m.group(1).endswith('woff2') else 'font/ttf')
@@ -372,7 +381,7 @@ class H(BaseHTTPRequestHandler):
 
     def generate(self, b):
         s = load_settings(); d = s['defaults']
-        o = {k: b.get(k, d.get(k)) for k in ('template', 'lang', 'resolution', 'aspect', 'fps', 'captions', 'subtitles', 'music', 'sfx', 'director', 'speed', 'format', 'length')}
+        o = {k: b.get(k, d.get(k)) for k in ('template', 'lang', 'resolution', 'aspect', 'fps', 'captions', 'subtitles', 'endCard', 'music', 'sfx', 'director', 'speed', 'format', 'length')}
         o.update(story=str(b.get('story') or '')[:20000], title=str(b.get('title') or '')[:120], voice=b.get('voice'),
                  keepWords=b.get('keepWords', True), captionScript=b.get('captionScript'))
         if o['template'] not in TEMPLATES: raise ValueError('unknown template')

@@ -20,6 +20,13 @@ function themeBg(ctx, th, t) {
     for (let i = 0; i < 4; i++) { const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 520); const c = i % 2 ? th.accent : (th.accent2 || th.accent); g.addColorStop(0, hexA(c, .22)); g.addColorStop(1, hexA(c, 0)); ctx.save(); ctx.translate(W * (.2 + .6 * (((i * .37 + Math.sin(t * .3 + i)) % 1) + 1) % 1), H * (.15 + i * .22) + Math.cos(t * .4 + i) * 60); ctx.fillStyle = g; ctx.fillRect(-520, -520, 1040, 1040); ctx.restore(); }
   } else if (th.pattern === 'paper') {
     const r = rng(11); ctx.fillStyle = 'rgba(120,90,40,.05)'; for (let i = 0; i < 900; i++) ctx.fillRect(r() * W, r() * H, 2 + r() * 3, 2 + r() * 3);
+    if (th.ruled) {   // notebook page: blue lines and a red margin
+      ctx.strokeStyle = 'rgba(70,120,200,.28)'; ctx.lineWidth = 3; for (let y = 170; y < H; y += 76) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+      ctx.strokeStyle = 'rgba(220,60,60,.4)'; ctx.beginPath(); ctx.moveTo(120, 0); ctx.lineTo(120, H); ctx.stroke();
+    }
+  } else if (th.pattern === 'halftone') {   // comic-book dots that grow toward the corners
+    ctx.fillStyle = hexA(th.accent2 || '#000', .16);
+    for (let y = 0; y < H; y += 34) for (let x = (y / 34 % 2) * 17; x < W; x += 34) { const d = Math.hypot(x - W / 2, y - H * .42) / 1100; ctx.beginPath(); ctx.arc(x, y, 2 + d * 11, 0, 7); ctx.fill(); }
   }
 }
 
@@ -95,7 +102,7 @@ const SCENES = {
       ctx.save(); ctx.translate(x, feet); ctx.scale(enter, enter); ctx.translate(-x, -feet);
       const pose = moving ? (a.run ? 'run' : 'walk') : (a.pose || 'stand');
       const face = a.face2 && lt > (a.face2At ?? dur * .5) ? a.face2 : a.face;
-      heads.push({ ...drawStick(ctx, { ...a, x, y: feet + (a.dy || 0), s: a.s || 1.15, pose, face, flip: a.flip ?? (x1 < x0) }, lt + i * .37, thA), a });
+      heads.push({ ...(th.rig === 'toon' ? drawToon : drawStick)(ctx, { ...a, x, y: feet + (a.dy || 0), s: a.s || 1.15, pose, face, flip: a.flip ?? (x1 < x0) }, lt + i * .37, thA), a });
       ctx.restore();
     });
     (v.props || []).filter(p => !p.back).forEach((p, i) => drawProp(ctx, p, lt, i + 3));
@@ -189,7 +196,7 @@ const SCENES = {
   // ---------- one big number ----------
   stat(ctx, v, lt, dur, th) {
     themeBg(ctx, th, lt);
-    const p = prog(lt, .15, Math.min(1.8, dur * .6), E.outQuint), val = (v.value || 0) * p;
+    const p = prog(lt, .15, Math.min(1.8, dur * .6), E.outQuint), val = Math.abs(v.value || 0) < 20 ? (v.value || 0) : (v.value || 0) * p;   // small numbers pop in whole
     const isYear = v.year || (!v.prefix && !v.suffix && !v.decimals && v.value >= 1000 && v.value <= 2100 && Number.isInteger(v.value));
     const str = v.display ? v.display : (v.prefix || '') + (isYear ? String(Math.round(val)) : fmtNum(val, v.decimals)) + (v.suffix || '');
     ctx.save(); ctx.translate(W / 2, 800); ctx.lineCap = 'round';

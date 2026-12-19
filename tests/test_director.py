@@ -58,5 +58,34 @@ class Languages(unittest.TestCase):
             self.assertEqual(bool(l['kokoro']), bool(l['voices']), k)
 
 
+
+class Fixes(unittest.TestCase):
+    def test_urdu_full_stop_splits_sentences(self):
+        t = 'ایک چھوٹے سے گاؤں میں علی رہتا تھا۔ اس کے پاس ایک بلی تھی۔ ایک رات جنگل سے آوازیں آئیں۔'
+        self.assertEqual(len(director_free.scene_texts(t)), 3)
+
+    def test_cut_phrases_do_not_dangle(self):
+        self.assertEqual(director_free.short("Maya found an old map in her grandmother's house today", 8), 'Maya found an old map')
+
+    def test_every_template_plans(self):
+        for tid in director_free.TEMPLATES:
+            plan = director_free.make_plan('Sam found 3 coins in 1999. "Look!" he said. Coins vs notes, which is better?', tid, 'en')
+            self.assertTrue(plan['scenes'], tid)
+
+
+class Team(unittest.TestCase):
+    def test_team_keeps_words_and_adds_ending(self):
+        import team
+        story = 'The Moon is 384,400 km away. Only 12 people have walked on it. It moves 3.8 cm away every year.'
+        plan = director_free.make_plan(story, 'facts-figures', 'en')
+        said = [s['say'] for s in plan['scenes']]
+        plan, report = team.produce(plan)
+        self.assertEqual([s['say'] for s in plan['scenes']], said)
+        self.assertIn('endCard', plan)
+        self.assertTrue(any(r.startswith('QC:') for r in report))
+        plan, _ = team.produce(director_free.make_plan(story, 'facts-figures', 'en'), end_card=False)
+        self.assertNotIn('endCard', plan)
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -87,7 +87,11 @@ input:focus,select:focus{border-color:var(--cobalt);background:#fff}
 .tpl{border:1.5px solid var(--line);border-radius:13px;background:var(--paper);cursor:pointer;overflow:hidden;text-align:start;padding:0;transition:border-color .15s,transform .15s,box-shadow .15s}
 .tpl:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
 .tpl.on{border-color:var(--cobalt);box-shadow:0 0 0 3px rgba(47,59,255,.15)}
-.tpl .sw{height:64px;position:relative;display:flex;align-items:flex-end;padding:8px 10px}
+.tpl .sw{aspect-ratio:540/320;position:relative;display:flex;align-items:flex-end;padding:8px 10px;background-size:cover;background-position:center}
+.tplinfo{margin-top:14px;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px;align-items:center;padding:12px;border-radius:13px;background:var(--fog)}
+.tplinfo img{width:100%;border-radius:9px;display:block}.tplinfo b{font:700 15px var(--ui);display:block;margin-bottom:4px}.tplinfo p{margin:0;font-size:13px;color:var(--mute)}
+.tplinfo small{display:block;margin-top:8px;font:600 11px var(--mono);letter-spacing:.4px;text-transform:uppercase;color:var(--cobalt)}
+@media (max-width:640px){.tplinfo{grid-template-columns:1fr}}
 .tpl .sw i{position:absolute;inset-inline-end:10px;top:10px;width:14px;height:14px;border-radius:50%;box-shadow:0 0 0 2px rgba(255,255,255,.85)}
 .tpl .sw b{font:800 11px var(--ui);letter-spacing:.4px;text-transform:uppercase;padding:2px 6px;border-radius:5px;background:rgba(255,255,255,.85);color:var(--ink)}
 .tpl .t{padding:9px 11px 11px}
@@ -246,6 +250,7 @@ details summary{cursor:pointer}
           <div class="card">
             <h2><span class="n">2</span><span data-i="s2">Style</span></h2>
             <div class="tpls" id="tpls"></div>
+            <div class="tplinfo" id="tplInfo"></div>
           </div>
 
           <div class="card">
@@ -283,6 +288,7 @@ details summary{cursor:pointer}
             </div>
             <div class="row" style="gap:22px;margin-top:4px">
               <label class="subsel"><span data-i="subs">Subtitles</span><select id="subs"><option value="native" data-i="subs.native">In the video language</option><option value="en" data-i="subs.en">In English</option><option value="off" data-i="subs.off">Off</option></select></label>
+              <label class="tog"><input type="checkbox" id="endCard" checked><i></i><span data-i="endcard">End card</span></label>
               <label class="tog"><input type="checkbox" id="music" checked><i></i><span data-i="music">Music</span></label>
               <label class="tog"><input type="checkbox" id="sfx" checked><i></i><span data-i="sfx">Sound effects</span></label>
             </div>
@@ -436,7 +442,7 @@ const T = {
     'lang': 'वीडियो की भाषा', 'voiceSrc': 'आवाज़', 'voice.free': 'मुफ़्त आवाज़', 'voice.upload': 'मेरी रिकॉर्डिंग', 'speaker': 'वक्ता', 'speed': 'गति',
     'drop.t': 'अपनी आवाज़ की रिकॉर्डिंग यहाँ छोड़ें', 'drop.s': 'या क्लिक करके चुनें · mp3, wav, m4a, ogg, वीडियो · कोई भी भाषा', 'up.hint': 'सुझाव: कहानी खाली छोड़ दें, ReelForge आपकी रिकॉर्डिंग से कैप्शन लिख देगा।',
     'res': 'रिज़ॉल्यूशन', 'aspect': 'आकार', 'fps': 'फ्रेम प्रति सेकंड', 'director': 'डायरेक्टर', 'dir.auto': 'ऑटो', 'dir.free': 'मुफ़्त', 'dir.ai': 'AI',
-    'madefor': 'किसके लिए', 'length': 'लंबाई', 'custom': 'कस्टम', 'captions': 'कैप्शन', 'subs': 'सबटाइटल', 'subs.native': 'वीडियो की भाषा में', 'subs.en': 'अंग्रेज़ी में', 'subs.off': 'बंद', 'music': 'संगीत', 'sfx': 'साउंड इफ़ेक्ट', 'make': 'वीडियो बनाएँ', 'your': 'आपका वीडियो', 'preview.empty': 'तैयार वीडियो यहाँ चलेगा।', 'details': 'विवरण',
+    'madefor': 'किसके लिए', 'length': 'लंबाई', 'custom': 'कस्टम', 'captions': 'कैप्शन', 'subs': 'सबटाइटल', 'subs.native': 'वीडियो की भाषा में', 'subs.en': 'अंग्रेज़ी में', 'subs.off': 'बंद', 'endcard': 'आख़िरी कार्ड', 'tpl.real': 'इसी स्टाइल से बने असली फ़्रेम', 'music': 'संगीत', 'sfx': 'साउंड इफ़ेक्ट', 'make': 'वीडियो बनाएँ', 'your': 'आपका वीडियो', 'preview.empty': 'तैयार वीडियो यहाँ चलेगा।', 'details': 'विवरण',
     'lib.title': 'लाइब्रेरी', 'lib.sub': 'आपके बनाए सारे वीडियो। फ़ाइलें data/out फ़ोल्डर में हैं।', 'voices.title': 'आवाज़ें', 'voices.sub': 'मुफ़्त आवाज़ें (Kokoro) जो आपके कंप्यूटर पर चलती हैं। सुनने के लिए ▶ दबाएँ। दूसरी भाषाओं के लिए “मेरी रिकॉर्डिंग” चुनें।',
     'set.title': 'सेटिंग्स', 'set.sub': 'सब कुछ वैकल्पिक है। ReelForge बिना अकाउंट और बिना key के चलता है।', 'set.ai': 'AI डायरेक्टर (वैकल्पिक)',
     'set.aiHint': 'बिना key के मुफ़्त डायरेक्टर सीन बनाता है। key के साथ AI बेहतर सीन चुनता है।', 'set.provider': 'प्रोवाइडर', 'set.model': 'मॉडल', 'set.url': 'API पता', 'set.key': 'API key',
@@ -454,7 +460,7 @@ const T = {
     'lang': 'ویڈیو کی زبان', 'voiceSrc': 'آواز', 'voice.free': 'مفت آواز', 'voice.upload': 'میری ریکارڈنگ', 'speaker': 'بولنے والا', 'speed': 'رفتار',
     'drop.t': 'اپنی آواز کی ریکارڈنگ یہاں چھوڑیں', 'drop.s': 'یا کلک کر کے منتخب کریں · mp3، wav، m4a، ogg، ویڈیو · کوئی بھی زبان', 'up.hint': 'مشورہ: کہانی خالی چھوڑ دیں، ReelForge آپ کی ریکارڈنگ سے کیپشن لکھ دے گا۔',
     'res': 'ریزولیوشن', 'aspect': 'شکل', 'fps': 'فریم فی سیکنڈ', 'director': 'ڈائریکٹر', 'dir.auto': 'خودکار', 'dir.free': 'مفت', 'dir.ai': 'AI',
-    'madefor': 'کس کے لیے', 'length': 'دورانیہ', 'custom': 'اپنی مرضی', 'captions': 'کیپشن', 'subs': 'سب ٹائٹل', 'subs.native': 'ویڈیو کی زبان میں', 'subs.en': 'انگریزی میں', 'subs.off': 'بند', 'music': 'موسیقی', 'sfx': 'ساؤنڈ ایفیکٹ', 'make': 'ویڈیو بنائیں', 'your': 'آپ کی ویڈیو', 'preview.empty': 'تیار ویڈیو یہاں چلے گی۔', 'details': 'تفصیل',
+    'madefor': 'کس کے لیے', 'length': 'دورانیہ', 'custom': 'اپنی مرضی', 'captions': 'کیپشن', 'subs': 'سب ٹائٹل', 'subs.native': 'ویڈیو کی زبان میں', 'subs.en': 'انگریزی میں', 'subs.off': 'بند', 'endcard': 'آخری کارڈ', 'tpl.real': 'اسی انداز سے بنے اصل فریم', 'music': 'موسیقی', 'sfx': 'ساؤنڈ ایفیکٹ', 'make': 'ویڈیو بنائیں', 'your': 'آپ کی ویڈیو', 'preview.empty': 'تیار ویڈیو یہاں چلے گی۔', 'details': 'تفصیل',
     'lib.title': 'لائبریری', 'lib.sub': 'آپ کی بنائی ہوئی تمام ویڈیوز۔ فائلیں data/out فولڈر میں ہیں۔', 'voices.title': 'آوازیں', 'voices.sub': 'مفت آوازیں (Kokoro) جو آپ کے کمپیوٹر پر چلتی ہیں۔ سننے کے لیے ▶ دبائیں۔ دوسری زبانوں کے لیے “میری ریکارڈنگ” منتخب کریں۔',
     'set.title': 'ترتیبات', 'set.sub': 'سب کچھ اختیاری ہے۔ ReelForge بغیر اکاؤنٹ اور بغیر key کے چلتا ہے۔', 'set.ai': 'AI ڈائریکٹر (اختیاری)',
     'set.aiHint': 'key کے بغیر مفت ڈائریکٹر مناظر بناتا ہے۔ key کے ساتھ AI بہتر مناظر چنتا ہے۔', 'set.provider': 'فراہم کنندہ', 'set.model': 'ماڈل', 'set.url': 'API پتہ', 'set.key': 'API key',
@@ -464,7 +470,7 @@ const T = {
     'st.plan': 'منصوبہ', 'st.voice': 'آواز', 'st.timing': 'کیپشن', 'st.render': 'فریم', 'st.mix': 'موسیقی',
   },
 };
-const EN = { queued: 'Queued', running: 'Making', done: 'Ready', error: 'Error', cancelled: 'Cancelled', download: 'Download', cancel: 'Cancel', delete: 'Delete', play: 'Play', 'nav.library': 'Open library',
+const EN = { queued: 'Queued', running: 'Making', done: 'Ready', error: 'Error', cancelled: 'Cancelled', download: 'Download', cancel: 'Cancel', delete: 'Delete', play: 'Play', 'nav.library': 'Open library', 'tpl.real': 'Real frames made with this style',
   'st.plan': 'Plan', 'st.voice': 'Voice', 'st.timing': 'Captions', 'st.render': 'Frames', 'st.mix': 'Music' };
 const t = k => (T[UI] && T[UI][k]) || EN[k] || k;
 function applyUI() {
@@ -484,7 +490,8 @@ const segVal = el => (el.querySelector('.on') || {}).dataset?.v;
 const THEME_SW = { stickman: ['#fff6d8', '#ffe3a3', '#ff5a36'], whiteboard: ['#F5EBD7', '#F5EBD7', '#e4572e'], chat: ['#ffffff', '#e9eef5', '#0a84ff'], countdown: ['#120024', '#2b0a4f', '#ffd400'],
   horror: ['#050505', '#1a0606', '#d10000'], data: ['#ffffff', '#eef2f8', '#2563eb'], motivation: ['#ff7a18', '#af002d', '#ffe259'], documentary: ['#0e0c0a', '#2a2018', '#e0a84a'],
   kids: ['#7ee8fa', '#eec0c6', '#ff4d8d'], news: ['#0b1e3f', '#12305f', '#e10600'], money: ['#05140c', '#0d2b1a', '#22c55e'], science: ['#06142e', '#0f2c5c', '#38bdf8'],
-  romance: ['#2b0f2e', '#7a1f4f', '#ff7eb6'], minimal: ['#000', '#1a1a1a', '#fff'] };
+  romance: ['#2b0f2e', '#7a1f4f', '#ff7eb6'], minimal: ['#000', '#1a1a1a', '#fff'], toon: ['#fff1cc', '#ffd98a', '#ff5a36'], clay: ['#fbe7da', '#e9d3f2', '#ff7a59'],
+  comic: ['#ffe45c', '#ffb21f', '#e8202a'], spooky: ['#120826', '#2b1450', '#9dff5c'], facts: ['#0d0d0f', '#1d1d24', '#ffd400'], sketch: ['#fdfcf5', '#fdfcf5', '#e4572e'] };
 const voiceName = id => { const [p, n] = id.split('_'); return n[0].toUpperCase() + n.slice(1) + (p[1] === 'f' ? ' ♀' : ' ♂'); };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmtDur = s => s ? `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}` : '';
@@ -504,7 +511,9 @@ function langOptions(sel, cur) {
 }
 function renderTemplates() {
   $('#tpls').innerHTML = Object.entries(META.templates).map(([id, tp]) => { const c = THEME_SW[tp.theme] || ['#333', '#555', '#f60'];
-    return `<button class="tpl ${id === state.template ? 'on' : ''}" data-id="${id}"><div class="sw" style="background:linear-gradient(160deg,${c[0]},${c[1]})"><i style="background:${c[2]}"></i><b>${esc(tp.theme)}</b></div><div class="t"><b>${esc(tp.name)}</b><span>${esc(tp.about)}</span></div></button>`; }).join('');
+    return `<button class="tpl ${id === state.template ? 'on' : ''}" data-id="${id}"><div class="sw" style="background-image:url(/previews/${id}.jpg),linear-gradient(160deg,${c[0]},${c[1]})"><b>${esc(tp.theme)}</b></div><div class="t"><b>${esc(tp.name)}</b><span>${esc(tp.about)}</span></div></button>`; }).join('');
+  const tp = META.templates[state.template];
+  if (tp) $('#tplInfo').innerHTML = `<img src="/previews/${state.template}.jpg" alt="Three frames from a ${esc(tp.name)} video" onerror="this.remove()"><div><b>${esc(tp.name)}</b><p>${esc(tp.about)}</p><small>${esc(t('tpl.real'))}</small></div>`;
 }
 $('#tpls').onclick = e => { const b = e.target.closest('.tpl'); if (!b) return; state.template = b.dataset.id; renderTemplates(); };
 function onLang() {
@@ -617,7 +626,7 @@ async function upload(f) {
 $('#makeBtn').onclick = async () => {
   const body = { story: $('#story').value, title: $('#title').value, template: state.template, lang: $('#lang').value, keepWords: $('#keepWords').checked,
     voice: state.voiceSrc === 'free' ? $('#voice').value : null, speed: +$('#speed').value, resolution: segVal($('#resolution')), aspect: segVal($('#aspect')),
-    fps: +segVal($('#fps')), director: segVal($('#director')), format: segVal($('#format')), length: $('#length').value, subtitles: $('#subs').value, captions: $('#subs').value !== 'off', music: $('#music').checked, sfx: $('#sfx').checked };
+    fps: +segVal($('#fps')), director: segVal($('#director')), format: segVal($('#format')), length: $('#length').value, subtitles: $('#subs').value, captions: $('#subs').value !== 'off', endCard: $('#endCard').checked, music: $('#music').checked, sfx: $('#sfx').checked };
   if (state.voiceSrc === 'upload') { if (!state.upload) return toast('Upload your recording first.', true); body.voiceFile = state.upload.file; }
   $('#makeBtn').disabled = true;
   try { const j = await api('/api/generate', { method: 'POST', body }); state.job = j; showJob(j); poll(); toast('Started! You can keep working; it runs in the background.'); }
@@ -722,7 +731,7 @@ function applyDefaults() {
   seg($('#fps'), META.fps, d.fps);
   [...$('#director').children].forEach(c => c.classList.toggle('on', c.dataset.v === (d.director || 'auto')));
   $('#director').onclick = e => { const b = e.target.closest('button'); if (!b) return; [...$('#director').children].forEach(c => c.classList.toggle('on', c === b)); updateHints(); };
-  $('#subs').value = subsOf(d); $('#music').checked = d.music; $('#sfx').checked = d.sfx; $('#speed').value = d.speed || 1; $('#speed').oninput();
+  $('#subs').value = subsOf(d); $('#endCard').checked = d.endCard !== false; $('#music').checked = d.music; $('#sfx').checked = d.sfx; $('#speed').value = d.speed || 1; $('#speed').oninput();
   updateHints();
 }
 // "Made for" presets set the shape and a sensible length; changing the shape by hand switches to Custom
