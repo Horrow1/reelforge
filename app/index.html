@@ -226,6 +226,7 @@ details summary{cursor:pointer}
           <div class="card">
             <h2><span class="n">1</span><span data-i="s1">Your story or script</span></h2>
             <textarea id="story" data-ph="story.ph" placeholder="Paste your story here…"></textarea>
+            <div class="field" style="margin-top:12px"><label data-i="lang">Video language</label><select id="lang"></select><span class="hint" data-i="lang.hint">The voice speaks this language. Pick the language your story is written in.</span></div>
             <div class="row sp" style="margin-top:10px">
               <div class="row">
                 <button class="btn sm" id="pasteBtn" data-i="btn.paste">Paste</button>
@@ -247,9 +248,8 @@ details summary{cursor:pointer}
           </div>
 
           <div class="card">
-            <h2><span class="n">3</span><span data-i="s3">Language &amp; voice</span></h2>
+            <h2><span class="n">3</span><span data-i="s3">Voice</span></h2>
             <div class="opts">
-              <div class="field"><label data-i="lang">Video language</label><select id="lang"></select></div>
               <div class="field"><label data-i="voiceSrc">Voice</label>
                 <div class="seg" id="voiceSrc"><button data-v="free" class="on" data-i="voice.free">Free voice</button><button data-v="upload" data-i="voice.upload">My recording</button></div>
               </div>
@@ -430,7 +430,7 @@ const T = {
     'nav.create': 'बनाएँ', 'nav.library': 'लाइब्रेरी', 'nav.voices': 'आवाज़ें', 'nav.settings': 'सेटिंग्स', 'nav.help': 'मदद',
     'ui.language': 'ऐप की भाषा', 'ui.free': 'मुफ़्त और ओपन सोर्स · आपके कंप्यूटर पर चलता है',
     'create.title': 'कहानी से वीडियो बनाइए', 'create.sub': 'कोई कहानी या स्क्रिप्ट पेस्ट करें (ChatGPT, किताब या अपने नोट्स से)। ReelForge सीन बनाता है, आवाज़, कैप्शन, संगीत और साउंड जोड़ता है — सब कुछ आपके कंप्यूटर पर, मुफ़्त।',
-    's1': 'आपकी कहानी या स्क्रिप्ट', 's2': 'स्टाइल', 's3': 'भाषा और आवाज़', 's4': 'वीडियो', 'story.ph': 'अपनी कहानी यहाँ पेस्ट करें…', 'title.ph': 'शीर्षक (वैकल्पिक)',
+    's1': 'आपकी कहानी या स्क्रिप्ट', 's2': 'स्टाइल', 's3': 'आवाज़', 'lang.hint': 'आवाज़ इसी भाषा में बोलेगी। वही भाषा चुनें जिसमें आपकी कहानी लिखी है।', 's4': 'वीडियो', 'story.ph': 'अपनी कहानी यहाँ पेस्ट करें…', 'title.ph': 'शीर्षक (वैकल्पिक)',
     'btn.paste': 'पेस्ट करें', 'btn.example': 'उदाहरण देखें', 'btn.clear': 'साफ़ करें', 'keep': 'मेरे शब्द जैसे के तैसे रखें',
     'lang': 'वीडियो की भाषा', 'voiceSrc': 'आवाज़', 'voice.free': 'मुफ़्त आवाज़', 'voice.upload': 'मेरी रिकॉर्डिंग', 'speaker': 'वक्ता', 'speed': 'गति',
     'drop.t': 'अपनी आवाज़ की रिकॉर्डिंग यहाँ छोड़ें', 'drop.s': 'या क्लिक करके चुनें · mp3, wav, m4a, ogg, वीडियो · कोई भी भाषा', 'up.hint': 'सुझाव: कहानी खाली छोड़ दें, ReelForge आपकी रिकॉर्डिंग से कैप्शन लिख देगा।',
@@ -448,7 +448,7 @@ const T = {
     'nav.create': 'بنائیں', 'nav.library': 'لائبریری', 'nav.voices': 'آوازیں', 'nav.settings': 'ترتیبات', 'nav.help': 'مدد',
     'ui.language': 'ایپ کی زبان', 'ui.free': 'مفت اور اوپن سورس · آپ کے کمپیوٹر پر چلتا ہے',
     'create.title': 'کہانی سے ویڈیو بنائیں', 'create.sub': 'کوئی کہانی یا اسکرپٹ پیسٹ کریں (ChatGPT، کتاب یا اپنے نوٹس سے)۔ ReelForge مناظر بناتا ہے، آواز، کیپشن، موسیقی اور ساؤنڈ شامل کرتا ہے — سب کچھ آپ کے کمپیوٹر پر، مفت۔',
-    's1': 'آپ کی کہانی یا اسکرپٹ', 's2': 'انداز', 's3': 'زبان اور آواز', 's4': 'ویڈیو', 'story.ph': 'اپنی کہانی یہاں پیسٹ کریں…', 'title.ph': 'عنوان (اختیاری)',
+    's1': 'آپ کی کہانی یا اسکرپٹ', 's2': 'انداز', 's3': 'آواز', 'lang.hint': 'آواز اسی زبان میں بولے گی۔ وہی زبان چنیں جس میں آپ کی کہانی لکھی ہے۔', 's4': 'ویڈیو', 'story.ph': 'اپنی کہانی یہاں پیسٹ کریں…', 'title.ph': 'عنوان (اختیاری)',
     'btn.paste': 'پیسٹ کریں', 'btn.example': 'مثال دیکھیں', 'btn.clear': 'صاف کریں', 'keep': 'میرے الفاظ جوں کے توں رکھیں',
     'lang': 'ویڈیو کی زبان', 'voiceSrc': 'آواز', 'voice.free': 'مفت آواز', 'voice.upload': 'میری ریکارڈنگ', 'speaker': 'بولنے والا', 'speed': 'رفتار',
     'drop.t': 'اپنی آواز کی ریکارڈنگ یہاں چھوڑیں', 'drop.s': 'یا کلک کر کے منتخب کریں · mp3، wav، m4a، ogg، ویڈیو · کوئی بھی زبان', 'up.hint': 'مشورہ: کہانی خالی چھوڑ دیں، ReelForge آپ کی ریکارڈنگ سے کیپشن لکھ دے گا۔',
