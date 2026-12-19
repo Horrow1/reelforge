@@ -137,7 +137,7 @@ function compose(t) {
 
 function overlays(t, i) {
   const v = PLAN.scenes[i].visual || {};
-  const capOn = v.captions ?? !DEFAULT_CAPTION_OFF.has(v.type);
+  const capOn = v.captions ?? (PLAN.subtitles === 'en' || !DEFAULT_CAPTION_OFF.has(v.type));
   if (capOn && TH.caption !== 'none') drawCaption(t);
   const banner = PLAN.banner || TH.banner || null;
   if (banner && !v.noBanner) {

@@ -37,7 +37,7 @@ PROVIDERS = {
 DEFAULTS = {
     'ai': {'provider': 'deepseek', 'base_url': PROVIDERS['deepseek']['base_url'], 'model': 'deepseek-chat', 'key': ''},
     'defaults': {'template': 'stickman-explainer', 'lang': 'en', 'resolution': '1080p', 'aspect': '9:16', 'fps': 30,
-                 'captions': True, 'music': True, 'sfx': True, 'director': 'auto', 'speed': 1.0, 'format': 'reels', 'length': 'auto'},
+                 'captions': True, 'subtitles': 'native', 'music': True, 'sfx': True, 'director': 'auto', 'speed': 1.0, 'format': 'reels', 'length': 'auto'},
     'workers': max(1, min(4, (os.cpu_count() or 4) // 2)),
     'asrModel': 'base',
     'uiLang': 'en',
@@ -172,7 +172,9 @@ def process(job):
     plan['lang'] = lang
     plan['render'] = {**render_size(o['resolution'], o['aspect']), 'fps': int(o.get('fps') or 30)}
     plan['musicOn'], plan['sfxOn'] = bool(o.get('music', True)), bool(o.get('sfx', True))
-    if not o.get('captions', True): plan.setdefault('themeOverrides', {})['caption'] = 'none'
+    sub = o.get('subtitles') or ('native' if o.get('captions', True) else 'off')
+    if sub == 'off': plan.setdefault('themeOverrides', {})['caption'] = 'none'
+    plan['subtitles'] = sub
     if o.get('captionScript'): plan['captionScript'] = o['captionScript']
     plan['asrModel'] = s.get('asrModel', 'base')
     if voice_file: plan['voiceFile'] = voice_file
@@ -370,10 +372,11 @@ class H(BaseHTTPRequestHandler):
 
     def generate(self, b):
         s = load_settings(); d = s['defaults']
-        o = {k: b.get(k, d.get(k)) for k in ('template', 'lang', 'resolution', 'aspect', 'fps', 'captions', 'music', 'sfx', 'director', 'speed', 'format', 'length')}
+        o = {k: b.get(k, d.get(k)) for k in ('template', 'lang', 'resolution', 'aspect', 'fps', 'captions', 'subtitles', 'music', 'sfx', 'director', 'speed', 'format', 'length')}
         o.update(story=str(b.get('story') or '')[:20000], title=str(b.get('title') or '')[:120], voice=b.get('voice'),
                  keepWords=b.get('keepWords', True), captionScript=b.get('captionScript'))
         if o['template'] not in TEMPLATES: raise ValueError('unknown template')
+        if o.get('subtitles') not in (None, 'off', 'native', 'en'): raise ValueError('unknown subtitles choice')
         if str(o.get('length') or 'auto') not in LENGTHS: raise ValueError('unknown video length')
         o['length'] = str(o.get('length') or 'auto')
         if o['lang'] not in LANGS: raise ValueError('unknown language')

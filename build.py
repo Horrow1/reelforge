@@ -541,13 +541,20 @@ def main():
         log(f'voice {len(vo) / vsr:.1f}s, timing the captions')
         step('timing', 10)
         words = timed_words(vo, vsr, scenes, timing, plan)
+    english = plan.get('subtitles') == 'en' and not lang.startswith('en')
+    if english and '--reuse-audio' not in args:
+        log('writing English subtitles (Whisper translation)')
+        try:
+            words = speech.english_words(speech.resample(vo, vsr, 16000), LANGS.get(lang, {}).get('whisper'), plan.get('asrModel') or 'small')
+        except Exception as e:  # noqa: BLE001
+            english = False; log('English subtitles failed, keeping the video language:', str(e)[:200])
     step('timing', 100)
     tl = {k: v for k, v in plan.items() if k != 'scenes'}
     tl['scenes'] = [{**sc, 'start': round(st, 3), 'end': round(en, 3)} for sc, (st, en, _) in zip(scenes, timing)]
     tl['words'] = words
     tl['duration'] = round(timing[-1][1] + .4, 3)
     tl['scenes'][-1]['end'] = tl['duration']
-    tl['rtl'] = bool(LANGS.get(lang, {}).get('rtl')) and not (plan.get('captionScript') != 'native' and any(sc.get('speak') for sc in scenes))
+    tl['rtl'] = not english and bool(LANGS.get(lang, {}).get('rtl')) and not (plan.get('captionScript') != 'native' and any(sc.get('speak') for sc in scenes))
     json.dump(tl, open(tlp, 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
     if '--stills' in args:
         subprocess.run(['node', os.path.join(HERE, 'render.mjs'), tlp, os.path.join(wd, 'x.mp4'),

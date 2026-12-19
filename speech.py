@@ -40,6 +40,24 @@ def transcribe(audio16k, lang=None, model='base'):
     return words, ' '.join(text).strip(), info.language
 
 
+def english_words(audio16k, lang=None, model='small'):
+    """English subtitles for speech in another language: Whisper's built-in translation, free and offline.
+    tiny/base translate badly and turbo cannot translate, so those fall back to small.
+    -> words [{w,s,e}]; each line's words are spread over the time that line is spoken"""
+    if model not in ('small', 'medium', 'large-v3'): model = 'small'
+    segs, _ = whisper(model).transcribe(audio16k, language=lang, task='translate', beam_size=5, vad_filter=False)
+    out = []
+    for sg in segs:
+        ws = sg.text.split()
+        if not ws: continue
+        span, total = max(.2, sg.end - sg.start), sum(len(w) + 2 for w in ws)
+        t = float(sg.start)
+        for w in ws:
+            d = span * (len(w) + 2) / total
+            out.append({'w': w, 's': round(t, 3), 'e': round(t + d * .95, 3)}); t += d
+    return out
+
+
 CJK = re.compile(r'[぀-ヿ㐀-鿿가-힯]')
 
 

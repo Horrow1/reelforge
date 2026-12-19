@@ -68,6 +68,7 @@ input:focus,select:focus{border-color:var(--cobalt);background:#fff}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .row.sp{justify-content:space-between}
 .field{display:flex;flex-direction:column;gap:7px;margin-bottom:16px}
+.subsel{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px}.subsel select{width:auto;padding:6px 30px 6px 10px;font-size:13px}
 .field>label,.lbl{font:600 12px var(--ui);color:var(--ink2);letter-spacing:.2px}
 .hint{font-size:12.5px;color:var(--mute)}
 .btn{border:1px solid var(--line2);background:var(--paper);padding:8px 14px;border-radius:10px;cursor:pointer;font:600 13.5px var(--ui);display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:var(--ink);transition:border-color .15s,transform .1s}
@@ -281,7 +282,7 @@ details summary{cursor:pointer}
               <div class="field"><label data-i="director">Director</label><div class="seg" id="director"><button data-v="auto" data-i="dir.auto">Auto</button><button data-v="free" data-i="dir.free">Free</button><button data-v="ai" data-i="dir.ai">AI</button></div><span class="hint" id="dirHint"></span></div>
             </div>
             <div class="row" style="gap:22px;margin-top:4px">
-              <label class="tog"><input type="checkbox" id="captions" checked><i></i><span data-i="captions">Captions</span></label>
+              <label class="subsel"><span data-i="subs">Subtitles</span><select id="subs"><option value="native" data-i="subs.native">In the video language</option><option value="en" data-i="subs.en">In English</option><option value="off" data-i="subs.off">Off</option></select></label>
               <label class="tog"><input type="checkbox" id="music" checked><i></i><span data-i="music">Music</span></label>
               <label class="tog"><input type="checkbox" id="sfx" checked><i></i><span data-i="sfx">Sound effects</span></label>
             </div>
@@ -353,7 +354,7 @@ details summary{cursor:pointer}
           <div class="field"><label data-i="fps">Frames per second</label><div class="seg" id="dFps"></div></div>
         </div>
         <div class="row" style="gap:22px">
-          <label class="tog"><input type="checkbox" id="dCaptions"><i></i><span data-i="captions">Captions</span></label>
+          <label class="subsel"><span data-i="subs">Subtitles</span><select id="dSubs"><option value="native" data-i="subs.native">In the video language</option><option value="en" data-i="subs.en">In English</option><option value="off" data-i="subs.off">Off</option></select></label>
           <label class="tog"><input type="checkbox" id="dMusic"><i></i><span data-i="music">Music</span></label>
           <label class="tog"><input type="checkbox" id="dSfx"><i></i><span data-i="sfx">Sound effects</span></label>
         </div>
@@ -435,7 +436,7 @@ const T = {
     'lang': 'वीडियो की भाषा', 'voiceSrc': 'आवाज़', 'voice.free': 'मुफ़्त आवाज़', 'voice.upload': 'मेरी रिकॉर्डिंग', 'speaker': 'वक्ता', 'speed': 'गति',
     'drop.t': 'अपनी आवाज़ की रिकॉर्डिंग यहाँ छोड़ें', 'drop.s': 'या क्लिक करके चुनें · mp3, wav, m4a, ogg, वीडियो · कोई भी भाषा', 'up.hint': 'सुझाव: कहानी खाली छोड़ दें, ReelForge आपकी रिकॉर्डिंग से कैप्शन लिख देगा।',
     'res': 'रिज़ॉल्यूशन', 'aspect': 'आकार', 'fps': 'फ्रेम प्रति सेकंड', 'director': 'डायरेक्टर', 'dir.auto': 'ऑटो', 'dir.free': 'मुफ़्त', 'dir.ai': 'AI',
-    'madefor': 'किसके लिए', 'length': 'लंबाई', 'custom': 'कस्टम', 'captions': 'कैप्शन', 'music': 'संगीत', 'sfx': 'साउंड इफ़ेक्ट', 'make': 'वीडियो बनाएँ', 'your': 'आपका वीडियो', 'preview.empty': 'तैयार वीडियो यहाँ चलेगा।', 'details': 'विवरण',
+    'madefor': 'किसके लिए', 'length': 'लंबाई', 'custom': 'कस्टम', 'captions': 'कैप्शन', 'subs': 'सबटाइटल', 'subs.native': 'वीडियो की भाषा में', 'subs.en': 'अंग्रेज़ी में', 'subs.off': 'बंद', 'music': 'संगीत', 'sfx': 'साउंड इफ़ेक्ट', 'make': 'वीडियो बनाएँ', 'your': 'आपका वीडियो', 'preview.empty': 'तैयार वीडियो यहाँ चलेगा।', 'details': 'विवरण',
     'lib.title': 'लाइब्रेरी', 'lib.sub': 'आपके बनाए सारे वीडियो। फ़ाइलें data/out फ़ोल्डर में हैं।', 'voices.title': 'आवाज़ें', 'voices.sub': 'मुफ़्त आवाज़ें (Kokoro) जो आपके कंप्यूटर पर चलती हैं। सुनने के लिए ▶ दबाएँ। दूसरी भाषाओं के लिए “मेरी रिकॉर्डिंग” चुनें।',
     'set.title': 'सेटिंग्स', 'set.sub': 'सब कुछ वैकल्पिक है। ReelForge बिना अकाउंट और बिना key के चलता है।', 'set.ai': 'AI डायरेक्टर (वैकल्पिक)',
     'set.aiHint': 'बिना key के मुफ़्त डायरेक्टर सीन बनाता है। key के साथ AI बेहतर सीन चुनता है।', 'set.provider': 'प्रोवाइडर', 'set.model': 'मॉडल', 'set.url': 'API पता', 'set.key': 'API key',
@@ -453,7 +454,7 @@ const T = {
     'lang': 'ویڈیو کی زبان', 'voiceSrc': 'آواز', 'voice.free': 'مفت آواز', 'voice.upload': 'میری ریکارڈنگ', 'speaker': 'بولنے والا', 'speed': 'رفتار',
     'drop.t': 'اپنی آواز کی ریکارڈنگ یہاں چھوڑیں', 'drop.s': 'یا کلک کر کے منتخب کریں · mp3، wav، m4a، ogg، ویڈیو · کوئی بھی زبان', 'up.hint': 'مشورہ: کہانی خالی چھوڑ دیں، ReelForge آپ کی ریکارڈنگ سے کیپشن لکھ دے گا۔',
     'res': 'ریزولیوشن', 'aspect': 'شکل', 'fps': 'فریم فی سیکنڈ', 'director': 'ڈائریکٹر', 'dir.auto': 'خودکار', 'dir.free': 'مفت', 'dir.ai': 'AI',
-    'madefor': 'کس کے لیے', 'length': 'دورانیہ', 'custom': 'اپنی مرضی', 'captions': 'کیپشن', 'music': 'موسیقی', 'sfx': 'ساؤنڈ ایفیکٹ', 'make': 'ویڈیو بنائیں', 'your': 'آپ کی ویڈیو', 'preview.empty': 'تیار ویڈیو یہاں چلے گی۔', 'details': 'تفصیل',
+    'madefor': 'کس کے لیے', 'length': 'دورانیہ', 'custom': 'اپنی مرضی', 'captions': 'کیپشن', 'subs': 'سب ٹائٹل', 'subs.native': 'ویڈیو کی زبان میں', 'subs.en': 'انگریزی میں', 'subs.off': 'بند', 'music': 'موسیقی', 'sfx': 'ساؤنڈ ایفیکٹ', 'make': 'ویڈیو بنائیں', 'your': 'آپ کی ویڈیو', 'preview.empty': 'تیار ویڈیو یہاں چلے گی۔', 'details': 'تفصیل',
     'lib.title': 'لائبریری', 'lib.sub': 'آپ کی بنائی ہوئی تمام ویڈیوز۔ فائلیں data/out فولڈر میں ہیں۔', 'voices.title': 'آوازیں', 'voices.sub': 'مفت آوازیں (Kokoro) جو آپ کے کمپیوٹر پر چلتی ہیں۔ سننے کے لیے ▶ دبائیں۔ دوسری زبانوں کے لیے “میری ریکارڈنگ” منتخب کریں۔',
     'set.title': 'ترتیبات', 'set.sub': 'سب کچھ اختیاری ہے۔ ReelForge بغیر اکاؤنٹ اور بغیر key کے چلتا ہے۔', 'set.ai': 'AI ڈائریکٹر (اختیاری)',
     'set.aiHint': 'key کے بغیر مفت ڈائریکٹر مناظر بناتا ہے۔ key کے ساتھ AI بہتر مناظر چنتا ہے۔', 'set.provider': 'فراہم کنندہ', 'set.model': 'ماڈل', 'set.url': 'API پتہ', 'set.key': 'API key',
@@ -616,7 +617,7 @@ async function upload(f) {
 $('#makeBtn').onclick = async () => {
   const body = { story: $('#story').value, title: $('#title').value, template: state.template, lang: $('#lang').value, keepWords: $('#keepWords').checked,
     voice: state.voiceSrc === 'free' ? $('#voice').value : null, speed: +$('#speed').value, resolution: segVal($('#resolution')), aspect: segVal($('#aspect')),
-    fps: +segVal($('#fps')), director: segVal($('#director')), format: segVal($('#format')), length: $('#length').value, captions: $('#captions').checked, music: $('#music').checked, sfx: $('#sfx').checked };
+    fps: +segVal($('#fps')), director: segVal($('#director')), format: segVal($('#format')), length: $('#length').value, subtitles: $('#subs').value, captions: $('#subs').value !== 'off', music: $('#music').checked, sfx: $('#sfx').checked };
   if (state.voiceSrc === 'upload') { if (!state.upload) return toast('Upload your recording first.', true); body.voiceFile = state.upload.file; }
   $('#makeBtn').disabled = true;
   try { const j = await api('/api/generate', { method: 'POST', body }); state.job = j; showJob(j); poll(); toast('Started! You can keep working; it runs in the background.'); }
@@ -687,7 +688,7 @@ function fillSettings() {
   langOptions($('#dLang'), d.lang);
   seg($('#dRes'), META.resolutions, d.resolution, META.resolutions.map(r => r.toUpperCase().replace('P', 'p')));
   seg($('#dAspect'), META.aspects, d.aspect); seg($('#dFps'), META.fps, d.fps);
-  $('#dCaptions').checked = d.captions; $('#dMusic').checked = d.music; $('#dSfx').checked = d.sfx;
+  $('#dSubs').value = subsOf(d); $('#dMusic').checked = d.music; $('#dSfx').checked = d.sfx;
   $('#workers').value = S.workers; $('#asr').value = S.asrModel;
 }
 $('#aiProvider').onchange = () => { const p = META.providers[$('#aiProvider').value]; $('#aiUrl').value = p.base_url; $('#aiModel').value = p.model; };
@@ -702,11 +703,12 @@ $('#testAi').onclick = async () => {
 };
 $('#saveDefaults').onclick = async () => {
   try { S = await api('/api/settings', { method: 'POST', body: { defaults: { template: $('#dTemplate').value, lang: $('#dLang').value, resolution: segVal($('#dRes')), aspect: segVal($('#dAspect')), fps: +segVal($('#dFps')),
-    captions: $('#dCaptions').checked, music: $('#dMusic').checked, sfx: $('#dSfx').checked }, workers: +$('#workers').value, asrModel: $('#asr').value } });
+    subtitles: $('#dSubs').value, captions: $('#dSubs').value !== 'off', music: $('#dMusic').checked, sfx: $('#dSfx').checked }, workers: +$('#workers').value, asrModel: $('#asr').value } });
     toast('Saved. New videos will use these settings.'); applyDefaults(); } catch (e) { toast(e.message, true); }
 };
 $('#uiLang').onchange = async () => { UI = $('#uiLang').value; applyUI(); api('/api/settings', { method: 'POST', body: { uiLang: UI } }).catch(() => {}); };
 
+function subsOf(d) { return d.captions === false ? 'off' : (d.subtitles || 'native'); }
 function applyDefaults() {
   const d = S.defaults;
   state.template = META.templates[d.template] ? d.template : Object.keys(META.templates)[0]; renderTemplates();
@@ -720,7 +722,7 @@ function applyDefaults() {
   seg($('#fps'), META.fps, d.fps);
   [...$('#director').children].forEach(c => c.classList.toggle('on', c.dataset.v === (d.director || 'auto')));
   $('#director').onclick = e => { const b = e.target.closest('button'); if (!b) return; [...$('#director').children].forEach(c => c.classList.toggle('on', c === b)); updateHints(); };
-  $('#captions').checked = d.captions; $('#music').checked = d.music; $('#sfx').checked = d.sfx; $('#speed').value = d.speed || 1; $('#speed').oninput();
+  $('#subs').value = subsOf(d); $('#music').checked = d.music; $('#sfx').checked = d.sfx; $('#speed').value = d.speed || 1; $('#speed').oninput();
   updateHints();
 }
 // "Made for" presets set the shape and a sensible length; changing the shape by hand switches to Custom
